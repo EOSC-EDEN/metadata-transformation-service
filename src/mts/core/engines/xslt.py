@@ -43,7 +43,10 @@ class XsltEngine:
                     document = processor.parse_xml(xml_text=safe_xml)
                     result = executable.transform_to_string(xdm_node=document)
                 messages = executable.get_xsl_messages()
-                return result, [str(messages)] if messages is not None else []
+                return result, [
+                    messages.item_at(i).string_value
+                    for i in range(messages.size if messages is not None else 0)
+                ]
         except (PySaxonApiError, TransformationError) as exc:
             raise TransformationError(
                 "execution_failed", str(exc), stage="transformation"

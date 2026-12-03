@@ -17,6 +17,13 @@ from mts.core.transformation import TransformationService
     [
         ("datacite-4.1", "oai-dc", "datacite.xml", "xml", "dublincore.xml"),
         ("oai-dc", "datacite-4.1", "dublincore.xml", "xml", "datacite.xml"),
+        (
+            "datacite-4.7",
+            "oai-dc",
+            "datacite-full-4.7.xml",
+            "xml",
+            "datacite-full-4.7-oai-dc.xml",
+        ),
         ("datacite-4.1", "datacite-4.1", "datacite.xml", "json", "datacite.json"),
     ],
 )

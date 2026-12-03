@@ -3,7 +3,7 @@
   <!-- Explicit profile: identifier is a DOI, date is YYYY, type is a DataCite enum. -->
   <xsl:output method="xml" indent="yes"/>
   <xsl:template match="/">
-    <xsl:if test="count(oai_dc:dc/dc:identifier) != 1 or count(oai_dc:dc/dc:publisher) != 1 or count(oai_dc:dc/dc:date) != 1 or count(oai_dc:dc/dc:type) != 1 or not(starts-with(oai_dc:dc/dc:identifier, '10.')) or not(matches(oai_dc:dc/dc:date, '^\d{4}$'))">
+    <xsl:if test="count(oai_dc:dc/dc:identifier) != 1 or count(oai_dc:dc/dc:publisher) != 1 or count(oai_dc:dc/dc:date) != 1 or count(oai_dc:dc/dc:type) != 1 or not(matches(oai_dc:dc/dc:identifier, '^10\..+/.+$')) or not(matches(oai_dc:dc/dc:date, '^\d{4}$'))">
       <xsl:message terminate="yes">Supply exactly one DOI identifier, publisher, YYYY date, and DataCite resource type.</xsl:message>
     </xsl:if>
     <resource xmlns="http://datacite.org/schema/kernel-4">

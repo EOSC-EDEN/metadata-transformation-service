@@ -1,5 +1,7 @@
 """Validate, optionally convert, map schemas, and convert to the requested output."""
 
+import json
+
 from .catalog import Catalog
 from .engines.xslt import XsltEngine
 from .exceptions import TransformationError
@@ -40,7 +42,7 @@ class TransformationService:
             "notes": list(operation.notes),
         }
 
-    def _execute(self, operation, content, stage, steps, warnings):
+    def _execute(self, operation, content, stage, steps, warnings, field_mappings):
         """Execute either kind of resource and attach the actual failing stage."""
         try:
             output, messages = self.operation_engines[operation.id].transform(
@@ -49,13 +51,42 @@ class TransformationService:
         except TransformationError as exc:
             exc.stage = stage
             raise
-        warnings.extend(messages)
+        for message in messages:
+            if stage != "transformation" or not message.startswith(
+                "MTS_FIELD_MAPPINGS "
+            ):
+                warnings.append(message)
+                continue
+            try:
+                entries = json.loads(message.removeprefix("MTS_FIELD_MAPPINGS "))
+                if not isinstance(entries, list) or not all(
+                    isinstance(row, dict)
+                    and isinstance(row.get("source"), str)
+                    and isinstance(row.get("target"), str | type(None))
+                    and row.get("outcome")
+                    in ("mapped", "normalized", "flattened", "omitted")
+                    and isinstance(row.get("reason"), str)
+                    and type(row.get("count")) is int
+                    and row["count"] > 0
+                    for row in entries
+                ):
+                    raise ValueError("Invalid field mapping entries")
+            except ValueError as exc:
+                raise TransformationError(
+                    "execution_failed", "Invalid crosswalk field report", stage=stage
+                ) from exc
+            field_mappings.extend(entries)
+            if any(row["outcome"] in ("flattened", "omitted") for row in entries):
+                warnings.append(
+                    "Crosswalk flattened or omitted source fields. See field_mappings."
+                )
         steps.append({"stage": stage, "status": "passed", "operation_id": operation.id})
         return output
 
     def transform(self, request):
         """Return validated output using an independently selected schema mapping."""
         steps, warnings, conversions = [], [], []
+        field_mappings = []
         crosswalk = None
         try:
             if not isinstance(request.metadata, str) or not request.metadata.strip():
@@ -103,7 +134,7 @@ class TransformationService:
             output = request.metadata
             if before:
                 output = self._execute(
-                    before, output, "input_conversion", steps, warnings
+                    before, output, "input_conversion", steps, warnings, field_mappings
                 )
                 conversions.append(
                     {**self._identity(before), "stage": "input_conversion"}
@@ -119,7 +150,7 @@ class TransformationService:
                 )
             if crosswalk:
                 output = self._execute(
-                    crosswalk, output, "transformation", steps, warnings
+                    crosswalk, output, "transformation", steps, warnings, field_mappings
                 )
                 # Validate the native output before a converter can hide an error.
                 if after:
@@ -134,7 +165,7 @@ class TransformationService:
                     )
             if after:
                 output = self._execute(
-                    after, output, "output_conversion", steps, warnings
+                    after, output, "output_conversion", steps, warnings, field_mappings
                 )
                 conversions.append(
                     {**self._identity(after), "stage": "output_conversion"}
@@ -158,6 +189,9 @@ class TransformationService:
                 "conversions": conversions,
                 "schema_transformation": request.source_schema != request.target_schema,
                 "serialization_transformation": bool(conversions),
+                "source_schema": self.catalog.schema_identity(request.source_schema),
+                "target_schema": self.catalog.schema_identity(request.target_schema),
+                "field_mappings": field_mappings,
                 "steps": steps,
                 "warnings": warnings,
             },

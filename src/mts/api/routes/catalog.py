@@ -13,7 +13,11 @@ def catalog_blueprint(service):
     def schemas():
         return {
             "schemas": [
-                {"id": s["id"], "version": s["version"], "formats": list(s["formats"])}
+                {
+                    **service.catalog.schema_identity(s["id"]),
+                    "is_default": s["is_default"],
+                    "formats": list(s["formats"]),
+                }
                 for s in service.catalog.schemas.values()
             ]
         }

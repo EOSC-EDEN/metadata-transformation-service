@@ -28,3 +28,8 @@ scalar for one value and an array for repeated values. Missing terms are omitted
 unknown keys and nested literal objects are rejected. Per-value language tags
 are dropped with a warning; `language` remains an independent resource property.
 This is a chosen representation, not an official DCMI JSON encoding or JSON-LD.
+
+The schema in `datacite-4.7/` and its includes are from
+https://schema.datacite.org/meta/kernel-4.7/metadata.xsd .
+The full 4.7 input fixture is from
+https://schema.datacite.org/meta/kernel-4.7/example/datacite-example-full-v4.xml .
