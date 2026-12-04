@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oai_dc:dc xmlns:dc="http://purl.org/dc/elements/1.1/"
+           xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/">
+   <dc:identifier>10.82433/B09Z-4K37</dc:identifier>
+   <dc:creator>ExampleFamilyName, ExampleGivenName</dc:creator>
+   <dc:creator xml:lang="en">ExampleOrganization</dc:creator>
+   <dc:title xml:lang="en">Example Title</dc:title>
+   <dc:title xml:lang="en">Example Subtitle</dc:title>
+   <dc:title xml:lang="fr">Example TranslatedTitle</dc:title>
+   <dc:title xml:lang="en">Example AlternativeTitle</dc:title>
+   <dc:publisher xml:lang="en">Example Publisher</dc:publisher>
+   <dc:date>2024</dc:date>
+   <dc:type>Dataset</dc:type>
+   <dc:type>Example ResourceType</dc:type>
+   <dc:subject>FOS: Computer and information sciences</dc:subject>
+   <dc:subject>Digital curation and preservation</dc:subject>
+   <dc:subject>Example Subject</dc:subject>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleOrganization</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleOrganization</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>DataCite</dc:contributor>
+   <dc:contributor>International DOI Foundation</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleContributor</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleContributor</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:contributor>ExampleOrganization</dc:contributor>
+   <dc:contributor>ExampleFamilyName, ExampleGivenName</dc:contributor>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01/2024-12-31</dc:date>
+   <dc:coverage>2024-01-01/2024-12-31</dc:coverage>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:date>2024-01-01</dc:date>
+   <dc:language>en</dc:language>
+   <dc:identifier>12345</dc:identifier>
+   <dc:relation>ark:/13030/tqb3kh97gh8w</dc:relation>
+   <dc:relation>arXiv:0706.0001</dc:relation>
+   <dc:relation>2018AGUFM.A24K..07S</dc:relation>
+   <dc:relation>31253.11.sciencedb.13238</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>9783468111242</dc:relation>
+   <dc:relation>1562-6865</dc:relation>
+   <dc:relation>10013/epic.10033</dc:relation>
+   <dc:relation>IECUR0097</dc:relation>
+   <dc:relation>978-3-905673-82-1</dc:relation>
+   <dc:relation>0077-5606</dc:relation>
+   <dc:relation>0A9 2002 12B4A105 7</dc:relation>
+   <dc:relation>1188-1534</dc:relation>
+   <dc:relation>urn:lsid:ubio.org:namebank:11815</dc:relation>
+   <dc:relation>12082125</dc:relation>
+   <dc:relation>http://purl.oclc.org/foo/bar</dc:relation>
+   <dc:relation>https://raid.org/10.26259/5c43ca8f</dc:relation>
+   <dc:relation>RRID:SCR_014641</dc:relation>
+   <dc:relation>swh:1:cnt:94a9ed024d3859793618152ea559a168bbcbb5e2</dc:relation>
+   <dc:relation>123456789999</dc:relation>
+   <dc:relation>http://www.heatflow.und.edu/index2.html</dc:relation>
+   <dc:relation>urn:nbn:de:101:1-201102033592</dc:relation>
+   <dc:relation>https://w3id.org/games/spec/coil#Coil_Bomb_Die_Of_Age</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:source>10.1016/j.epsl.2011.11.037</dc:source>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:relation>10.1016/j.epsl.2011.11.037</dc:relation>
+   <dc:format>1 MB</dc:format>
+   <dc:format>90 pages</dc:format>
+   <dc:format>application/xml</dc:format>
+   <dc:format>text/plain</dc:format>
+   <dc:description>Version: 1</dc:description>
+   <dc:rights xml:lang="en">Creative Commons Attribution 4.0 International</dc:rights>
+   <dc:rights>https://creativecommons.org/licenses/by/4.0/</dc:rights>
+   <dc:description xml:lang="en">Example Abstract</dc:description>
+   <dc:description xml:lang="en">Example Methods</dc:description>
+   <dc:description xml:lang="en">Example SeriesInformation</dc:description>
+   <dc:description xml:lang="en">Example TableOfContents</dc:description>
+   <dc:description xml:lang="en">Example TechnicalInfo</dc:description>
+   <dc:description xml:lang="en">Example Other</dc:description>
+   <dc:coverage>Vancouver, British Columbia, Canada</dc:coverage>
+   <dc:coverage>Point (longitude latitude): -123.1207 49.2827</dc:coverage>
+   <dc:coverage>Bounding box (west east south north): -123.27 -123.02 49.195 49.315</dc:coverage>
+   <dc:coverage>Polygon (longitude latitude): -71.032 41.991, -69.622 42.893, -68.211 41.991, -69.622 41.090, -71.032 41.991</dc:coverage>
+   <dc:description>Funding: Example Funder (funder ID: https://doi.org/10.13039/501100000780). Award: 12345 (https://example.com/example-award-uri). Example AwardTitle</dc:description>
+   <dc:relation>1234-5678</dc:relation>
+</oai_dc:dc>

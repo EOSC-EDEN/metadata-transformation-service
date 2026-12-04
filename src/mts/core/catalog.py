@@ -1,6 +1,7 @@
 """Local catalog discovery and deterministic crosswalk selection."""
 
 import json
+from collections import defaultdict
 from pathlib import Path
 
 from .exceptions import TransformationError
@@ -16,6 +17,7 @@ class Catalog:
         self.schemas = {item["id"]: item for item in data["schemas"]}
         if len(self.schemas) != len(data["schemas"]):
             raise ValueError("Duplicate schema IDs")
+        self._configure_schema_families()
         self.crosswalks = []
         for entry in data["crosswalks"]:
             item = dict(entry)
@@ -48,6 +50,32 @@ class Catalog:
         ids = [c.id for c in self.crosswalks + self.converters]
         if len(set(ids)) != len(ids):
             raise ValueError("Crosswalk and converter IDs must be unique")
+
+    def _configure_schema_families(self):
+        """Keep legacy IDs independent unless the catalog groups them explicitly."""
+        families = defaultdict(list)
+        for schema in self.schemas.values():
+            family = schema.setdefault("family", schema["id"])
+            if not isinstance(family, str) or not family.strip():
+                raise ValueError("Schema family must be a nonempty string")
+            families[family].append(schema)
+        for family, releases in families.items():
+            if len({s["version"] for s in releases}) != len(releases):
+                raise ValueError(f"Duplicate version in schema family {family}")
+            for release in releases:
+                if not isinstance(
+                    release.setdefault("is_default", len(releases) == 1), bool
+                ):
+                    raise ValueError(f"Invalid is_default for {release['id']}")
+            if sum(s["is_default"] for s in releases) != 1:
+                raise ValueError(
+                    f"Choose exactly one default for schema family {family}"
+                )
+
+    def schema_identity(self, schema_id):
+        """Public release information independent of the current default."""
+        schema = self.schemas[schema_id]
+        return {key: schema[key] for key in ("id", "family", "version")}
 
     def local_path(self, filename):
         """Resolve an existing resource beneath the configured root."""

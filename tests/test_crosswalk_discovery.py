@@ -8,12 +8,24 @@ from mts.core.models import TransformationRequest
 
 def test_clean_crosswalk_definition(client):
     items = client.get("/api/v1/crosswalks").json["crosswalks"]
-    assert {c["id"] for c in items} == {"datacite-to-dc", "dc-to-datacite"}
+    assert {c["id"] for c in items} == {
+        "datacite-to-dc",
+        "dc-to-datacite",
+        "datacite-4.7-to-dc",
+        "dc-to-datacite-4.7",
+    }
     for c in items:
+        assert c["description"].strip()
         assert "input_format" not in c and "output_format" not in c
         assert "warnings" not in c and c["notes"]
-        assert c["supported_input_formats"] == ["json", "xml"]
-        assert c["supported_output_formats"] == ["json", "xml"]
+        expected_inputs = (
+            ["xml"] if c["source_schema"] == "datacite-4.7" else ["json", "xml"]
+        )
+        assert c["supported_input_formats"] == expected_inputs
+        expected_outputs = (
+            ["xml"] if c["target_schema"] == "datacite-4.7" else ["json", "xml"]
+        )
+        assert c["supported_output_formats"] == expected_outputs
 
 
 def test_asymmetric_support(service):
@@ -36,9 +48,13 @@ def test_no_converters_means_xml_only(service):
     }
 
 
-def test_notes_do_not_make_warnings(service, metadata):
+def test_notes_do_not_make_warnings(service):
     result = service.transform(
-        TransformationRequest(metadata, "datacite-4.1", "oai-dc")
+        TransformationRequest(
+            (ROOT / "examples/inputs/dublincore.xml").read_text(),
+            "oai-dc",
+            "datacite-4.1",
+        )
     )
     assert result.report["status"] == "success"
     assert result.report["warnings"] == []
@@ -59,7 +75,16 @@ def test_runtime_warning_still_reported(service, metadata):
 )
 def test_every_advertised_pair(client, inf, out):
     for c in client.get("/api/v1/crosswalks").json["crosswalks"]:
-        stem = "datacite" if c["source_schema"] == "datacite-4.1" else "dublincore"
+        if (
+            inf not in c["supported_input_formats"]
+            or out not in c["supported_output_formats"]
+        ):
+            continue
+        stem = {
+            "datacite-4.1": "datacite",
+            "datacite-4.7": "datacite-full-4.7",
+            "oai-dc": "dublincore",
+        }[c["source_schema"]]
         response = client.post(
             "/api/v1/transform",
             json={

@@ -30,6 +30,7 @@ class Crosswalk:
     output_format: ClassVar[str] = "xml"
     path: Path
     notes: tuple[str, ...] = ()
+    description: str = ""
 
 
 @dataclass(frozen=True)

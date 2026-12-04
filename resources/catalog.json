@@ -6,7 +6,9 @@
       "formats": {
         "xml": "schemas/meta_kernel-4.1_metadata.xsd",
         "json": "schemas/datacite-minimal.json"
-      }
+      },
+      "family": "datacite",
+      "is_default": false
     },
     {
       "id": "oai-dc",
@@ -14,19 +16,31 @@
       "formats": {
         "xml": "schemas/oai_dc.xsd",
         "json": "schemas/dublincore.json"
-      }
+      },
+      "family": "oai-dc",
+      "is_default": true
+    },
+    {
+      "id": "datacite-4.7",
+      "version": "4.7",
+      "formats": {
+        "xml": "schemas/datacite-4.7/metadata.xsd"
+      },
+      "family": "datacite",
+      "is_default": true
     }
   ],
   "crosswalks": [
     {
       "id": "datacite-to-dc",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "source_schema": "datacite-4.1",
       "target_schema": "oai-dc",
       "path": "crosswalks/datacite-to-dc.xsl",
       "notes": [
-        "Example maps identifier, creators, titles, publisher, publication year and general resource type only; other fields and qualifiers are omitted."
-      ]
+        "Discovery export. Names, titles, dates, relations and subjects lose qualifiers. Agent identifiers and affiliations, vocabulary metadata and related-item citation details are omitted. Geometry, version and funding are rendered as text."
+      ],
+      "description": "Export DataCite metadata for discovery, including the publication year, lifecycle dates and temporal coverage."
     },
     {
       "id": "dc-to-datacite",
@@ -36,7 +50,30 @@
       "path": "crosswalks/dc-to-datacite.xsl",
       "notes": [
         "Example maps identifier, creators, titles, publisher, date and type only. Identifier must be a DOI, date a year, and type a DataCite general resource type."
-      ]
+      ],
+      "description": "Build a basic DataCite record from Dublin Core identifiers, names, titles, publisher, publication year and resource type."
+    },
+    {
+      "id": "datacite-4.7-to-dc",
+      "version": "1.0.0",
+      "source_schema": "datacite-4.7",
+      "target_schema": "oai-dc",
+      "path": "crosswalks/datacite-to-dc.xsl",
+      "notes": [
+        "Discovery export. Names, titles, dates, relations and subjects lose qualifiers. Agent identifiers and affiliations, vocabulary metadata and related-item citation details are omitted. Geometry, version and funding are rendered as text."
+      ],
+      "description": "Export DataCite metadata for discovery, including the publication year, lifecycle dates and temporal coverage."
+    },
+    {
+      "id": "dc-to-datacite-4.7",
+      "version": "1.0.0",
+      "source_schema": "oai-dc",
+      "target_schema": "datacite-4.7",
+      "path": "crosswalks/dc-to-datacite.xsl",
+      "notes": [
+        "Example maps identifier, creators, titles, publisher, date and type only. Identifier must be a DOI, date a year, and type a DataCite general resource type."
+      ],
+      "description": "Build a basic DataCite record from Dublin Core identifiers, names, titles, publisher, publication year and resource type."
     }
   ],
   "converters": [

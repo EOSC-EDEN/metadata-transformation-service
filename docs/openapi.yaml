@@ -132,6 +132,18 @@ paths:
             application/json:
               schema:
                 type: object
+                properties:
+                  schemas:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, family, version, is_default, formats]
+                      properties:
+                        id: {type: string}
+                        family: {type: string}
+                        version: {type: string}
+                        is_default: {type: boolean}
+                        formats: {type: array, items: {type: string}}
   /api/v1/crosswalks:
     get:
       summary: Available crosswalks
@@ -152,6 +164,7 @@ paths:
                       - version
                       - source_schema
                       - target_schema
+                      - description
                       - notes
                       - supported_input_formats
                       - supported_output_formats
@@ -164,6 +177,9 @@ paths:
                           type: string
                         target_schema:
                           type: string
+                        description:
+                          type: string
+                          description: Short selection guidance. Empty when omitted from the catalog.
                         notes:
                           type: array
                           items:
@@ -198,6 +214,13 @@ paths:
                 type: object
 components:
   schemas:
+    SchemaIdentity:
+      type: object
+      required: [id, family, version]
+      properties:
+        id: {type: string}
+        family: {type: string}
+        version: {type: string}
     Result:
       type: object
       required:
@@ -234,6 +257,22 @@ components:
               type: array
               items:
                 type: object
+            source_schema:
+              $ref: '#/components/schemas/SchemaIdentity'
+            target_schema:
+              $ref: '#/components/schemas/SchemaIdentity'
+            field_mappings:
+              type: array
+              description: Record-specific mappings to the native crosswalk output, before output conversion. Empty when no field report was emitted.
+              items:
+                type: object
+                required: [source, target, outcome, count, reason]
+                properties:
+                  source: {type: string}
+                  target: {type: string, nullable: true}
+                  outcome: {type: string, enum: [mapped, normalized, flattened, omitted]}
+                  count: {type: integer, minimum: 1}
+                  reason: {type: string}
             warnings:
               type: array
               items:

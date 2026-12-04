@@ -79,3 +79,41 @@ Invalid requests or failed transformations return a JSON error response containi
 | `500 Internal Server Error` | Unexpected service error. |
 
 The `error` object contains a `code`, a `message`, and optionally a `stage` identifying where the failure occurred.
+### Field mappings
+
+The shared DataCite 4.1 and 4.7 to Simple Dublin Core stylesheet returns record-specific rows in
+`report.field_mappings`. Each row contains the source path relative to the DataCite
+resource, target field (null for omissions), outcome, occurrence count and reason.
+Rows are grouped by source, target, outcome and reason. Counts describe source
+occurrences, so one flattened parent and its children can appear in separate rows.
+For example, the full fixture reports 22 omitted contributor roles and three
+omitted title types. Absent fields have no rows. The outcomes are `mapped`,
+`normalized`, `flattened` and `omitted`. Omission or flattening produces a summary
+warning. General crosswalk limitations remain in `report.crosswalk.notes`.
+
+These rows describe the native XML crosswalk step. When requesting flat DC JSON,
+also inspect `report.warnings` for serialization losses such as per-value language
+tags. For operations without field reporting the list is empty. Save the whole
+API response to retain both metadata and its report.
+
+Crosswalk listings include a short `description` for selection and `notes` for mapping details and limitations. Instance owners can set the description in `resources/catalog.json`. Older entries return an empty description.
+
+### Choosing a schema release
+
+Group the entries from `GET /api/v1/schemas` by `family` and display their
+`version` values. Preselect the compatible release with `is_default: true` when
+available. Filter destinations by the selected format and registered crosswalks.
+Submit the selected release IDs in `source_schema` and `target_schema`.
+The report records both releases (ID, family and version). Adding a release to
+a family does not move its default. Set exactly one default per family in
+`resources/catalog.json`. Legacy entries without a family use their own ID
+and default to themselves if they are the only release in that family.
+
+The default DataCite release is 4.7. Both reverse routes use the same
+`dc-to-datacite.xsl` for the six-field Simple Dublin Core profile. Select
+`target_schema=datacite-4.7` for XML output. Both XML and flat JSON Dublin Core
+inputs are supported. DataCite 4.1 also supports its existing minimal JSON output.
+The target XSD checks the resource type. For example, Dataset is accepted by
+both releases and Preprint is accepted by 4.7 only. The shared profile requires
+one DOI, publisher, four-digit year and general resource type, plus creator and
+title. Optional DataCite publisher identifiers cannot be inferred from a DC name.
