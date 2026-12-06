@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 name = "metadata-transformation-service"
 version = "0.1.0"
 description = "A small metadata transformation core and Flask API"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = ["Flask>=3.1,<4", "saxonche>=12.9,<14", "lxml>=5.3,<7", "jsonschema>=4.23,<5"]
 [project.optional-dependencies]
 server = ["gunicorn>=23,<24"]
@@ -16,6 +16,6 @@ where = ["src"]
 testpaths = ["tests"]
 [tool.ruff]
 line-length = 88
-target-version = "py312"
+target-version = "py314"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
