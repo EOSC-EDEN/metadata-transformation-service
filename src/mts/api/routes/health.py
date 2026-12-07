@@ -1,11 +1,11 @@
 """Health check endpoint."""
 
-from flask import Blueprint
+from fastapi import APIRouter
 
-health = Blueprint("health", __name__)
+router = APIRouter(tags=["health"])
 
 
-@health.get("/health")
-def check_health():
+@router.get("/health")
+def check_health() -> dict[str, str]:
     """The app only starts after catalog and validators load successfully."""
     return {"status": "ok"}

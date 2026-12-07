@@ -4,6 +4,7 @@ import io
 from dataclasses import replace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from mts.api import create_app
 
@@ -23,14 +24,14 @@ def test_text_and_upload_agree(client, metadata):
         data={**fields, "file": (io.BytesIO(metadata.encode()), "record.xml")},
     )
     assert text.status_code == upload.status_code == 200
-    assert text.json == upload.json
+    assert text.json() == upload.json()
 
 
 @pytest.mark.parametrize("body", [None, [], {}, {"metadata": 42}, {"unknown": "value"}])
 def test_invalid_fields(client, body):
     response = client.post("/api/v1/transform", json=body)
     assert response.status_code in (400, 415)
-    assert "error" in response.json
+    assert "error" in response.json()
 
 
 def test_invalid_xml(client):
@@ -43,16 +44,18 @@ def test_invalid_xml(client):
         },
     )
     assert response.status_code == 422
-    assert "metadata" not in response.json
+    assert "metadata" not in response.json()
 
 
 def test_transport_limit(config):
-    client = create_app(replace(config, max_request_bytes=100)).test_client()
+    client = TestClient(create_app(replace(config, max_request_bytes=100)))
     response = client.post(
-        "/api/v1/transform", data="x" * 101, content_type="application/json"
+        "/api/v1/transform",
+        content="x" * 101,
+        headers={"Content-Type": "application/json"},
     )
     assert response.status_code == 413
-    assert response.is_json
+    assert response.headers["content-type"] == "application/json"
 
 
 def test_invalid_utf8(client):
@@ -64,7 +67,7 @@ def test_invalid_utf8(client):
 
 def test_malformed_json(client):
     response = client.post(
-        "/api/v1/transform", data="{", content_type="application/json"
+        "/api/v1/transform", content="{", headers={"Content-Type": "application/json"}
     )
     assert response.status_code == 400
-    assert response.is_json
+    assert response.headers["content-type"] == "application/json"

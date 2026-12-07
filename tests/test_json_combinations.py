@@ -32,11 +32,11 @@ def test_cross_schema_combinations(client, case):
             ),
         },
     )
-    assert response.status_code == 200, response.json
+    assert response.status_code == 200, response.json()
     expected = (ROOT / "examples/outputs" / case["output"]).read_text()
     parse = json.loads if case["output_format"] == "json" else semantic_xml
-    assert parse(response.json["metadata"]) == parse(expected)
-    report = response.json["report"]
+    assert parse(response.json()["metadata"]) == parse(expected)
+    report = response.json()["report"]
     assert report["schema_transformation"] is True
     assert report["serialization_transformation"] == (
         case["input_format"] == "json" or case["output_format"] == "json"
@@ -57,7 +57,7 @@ def test_json_input_validation(client, metadata):
         },
     )
     assert response.status_code == 422
-    assert response.json["error"]["stage"] == "source_validation"
+    assert response.json()["error"]["stage"] == "source_validation"
 
 
 def test_repeated_language_tagged_titles(client):
@@ -74,12 +74,12 @@ def test_repeated_language_tagged_titles(client):
         },
     )
     assert response.status_code == 200
-    dc = json.loads(response.json["metadata"])
+    dc = json.loads(response.json()["metadata"])
     assert dc["title"][1] == 'Café & "data"'
     assert "language" not in dc
     assert any(
         "Language annotations" in warning
-        for warning in response.json["report"]["warnings"]
+        for warning in response.json()["report"]["warnings"]
     )
     reverse = client.post(
         "/api/v1/transform",
@@ -92,7 +92,7 @@ def test_repeated_language_tagged_titles(client):
         },
     )
     assert reverse.status_code == 200
-    assert json.loads(reverse.json["metadata"])["titles"] == [
+    assert json.loads(reverse.json()["metadata"])["titles"] == [
         {"title": t["title"]} for t in data["titles"]
     ]
 
@@ -111,7 +111,7 @@ def test_json_to_xml_missing_target_field(client):
         },
     )
     assert response.status_code == 422
-    assert response.json["error"]["stage"] == "target_validation"
+    assert response.json()["error"]["stage"] == "target_validation"
 
 
 @pytest.mark.parametrize("value", [None, 42, {}, {"value": "nested"}, ["valid", 5], []])
@@ -129,7 +129,7 @@ def test_flat_dc_invalid_values(client, value):
         },
     )
     assert response.status_code == 422
-    assert response.json["error"]["stage"] == "source_validation"
+    assert response.json()["error"]["stage"] == "source_validation"
 
 
 def test_flat_dc_singleton_arrays(client):
@@ -145,11 +145,11 @@ def test_flat_dc_singleton_arrays(client):
         },
     )
     assert response.status_code == 200
-    assert json.loads(response.json["metadata"])["titles"] == [
+    assert json.loads(response.json()["metadata"])["titles"] == [
         {"title": "Example research dataset"}
     ]
     assert not any(
-        "Language annotations" in w for w in response.json["report"]["warnings"]
+        "Language annotations" in w for w in response.json()["report"]["warnings"]
     )
 
 
@@ -165,8 +165,10 @@ def test_flat_dc_scalar_and_language_warning(client, metadata):
         },
     )
     assert response.status_code == 200
-    dc = json.loads(response.json["metadata"])
+    dc = json.loads(response.json()["metadata"])
     assert dc["title"] == "Example research dataset"
     assert isinstance(dc["creator"], str)
     assert "language" not in dc
-    assert any("Language annotations" in w for w in response.json["report"]["warnings"])
+    assert any(
+        "Language annotations" in w for w in response.json()["report"]["warnings"]
+    )

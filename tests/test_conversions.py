@@ -121,5 +121,5 @@ def test_dc_language_field_is_preserved_by_conversion(service):
 
 
 def test_discovery_separates_operations(client):
-    assert len(client.get("/api/v1/crosswalks").json["crosswalks"]) == 4
-    assert len(client.get("/api/v1/converters").json["converters"]) == 4
+    assert len(client.get("/api/v1/crosswalks").json()["crosswalks"]) == 4
+    assert len(client.get("/api/v1/converters").json()["converters"]) == 4
