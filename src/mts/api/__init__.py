@@ -6,7 +6,7 @@ from mts.config import Config
 from mts.core.transformation import TransformationService
 
 from .errors import register_error_handlers
-from .routes import catalog, health
+from .routes import catalog, health, transform
 
 
 def create_app(config: Config | None = None, *, formats=None, engines=None) -> FastAPI:
@@ -16,5 +16,6 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
     app.state.service = TransformationService(config, formats=formats, engines=engines)
     app.include_router(health.router)
     app.include_router(catalog.router)
+    app.include_router(transform.router)
     register_error_handlers(app)
     return app

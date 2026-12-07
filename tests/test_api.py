@@ -1,6 +1,7 @@
 """The API contract covers text, uploads, discovery, and transport failures."""
 
 import io
+import json
 from dataclasses import replace
 
 import pytest
@@ -16,6 +17,7 @@ def test_discovery(client, path):
     assert client.get(path).status_code == 200
 
 
+@pytest.mark.skip(reason="upload operation: step 5")
 def test_text_and_upload_agree(client, metadata):
     fields = {"source_schema": "datacite-4.1", "target_schema": "oai-dc"}
     text = client.post("/api/v1/transform", json={**fields, "metadata": metadata})
@@ -30,7 +32,7 @@ def test_text_and_upload_agree(client, metadata):
 @pytest.mark.parametrize("body", [None, [], {}, {"metadata": 42}, {"unknown": "value"}])
 def test_invalid_fields(client, body):
     response = client.post("/api/v1/transform", json=body)
-    assert response.status_code in (400, 415)
+    assert response.status_code == 400
     assert "error" in response.json()
 
 
@@ -58,6 +60,7 @@ def test_transport_limit(config):
     assert response.headers["content-type"] == "application/json"
 
 
+@pytest.mark.skip(reason="upload operation: step 5")
 def test_invalid_utf8(client):
     response = client.post(
         "/api/v1/transform", data={"file": (io.BytesIO(b"\xff"), "record.xml")}
@@ -84,3 +87,27 @@ def test_wrong_method(client):
     assert response.status_code == 405
     assert response.json()["error"]["code"] == "405"
     assert "GET" in response.headers["allow"]
+
+
+FIELDS = {"source_schema": "datacite-4.1", "target_schema": "oai-dc"}
+
+
+def test_whitespace_metadata(client):
+    response = client.post("/api/v1/transform", json={**FIELDS, "metadata": "   "})
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "metadata"
+
+
+def test_null_crosswalk_id(client, metadata):
+    body = {**FIELDS, "metadata": metadata, "crosswalk_id": None}
+    assert client.post("/api/v1/transform", json=body).status_code == 200
+
+
+def test_wrong_content_type(client, metadata):
+    response = client.post(
+        "/api/v1/transform",
+        content=json.dumps({**FIELDS, "metadata": metadata}),
+        headers={"content-type": "text/plain"},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "body"

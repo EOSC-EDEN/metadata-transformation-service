@@ -17,6 +17,7 @@ def semantic_xml(text):
     ]
 
 
+@pytest.mark.skip(reason="upload operation: step 5")
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["output"])
 def test_cross_schema_combinations(client, case):
     response = client.post(
