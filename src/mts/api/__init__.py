@@ -1,11 +1,11 @@
 """FastAPI application factory: construct dependencies and register routes."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from mts.config import Config
 from mts.core.transformation import TransformationService
 
-from .errors import register_error_handlers
+from .errors import http_error, register_error_handlers
 from .routes import catalog, health, transform
 
 
@@ -18,4 +18,15 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
     app.include_router(catalog.router)
     app.include_router(transform.router)
     register_error_handlers(app)
+
+    @app.middleware("http")
+    async def limit_request_size(request: Request, call_next):
+        """Refuse bodies above max_request_bytes before they are read."""
+        length = request.headers.get("content-length", "0")
+        if not length.isdigit():
+            return http_error(400, "Invalid Content-Length header")
+        if int(length) > config.max_request_bytes:
+            return http_error(413, "Request exceeds the configured size limit")
+        return await call_next(request)
+
     return app
