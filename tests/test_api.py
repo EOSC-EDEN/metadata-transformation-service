@@ -71,3 +71,16 @@ def test_malformed_json(client):
     )
     assert response.status_code == 400
     assert response.headers["content-type"] == "application/json"
+
+
+def test_unknown_path(client):
+    response = client.get("/api/v1/unknown")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "404"
+
+
+def test_wrong_method(client):
+    response = client.post("/health")
+    assert response.status_code == 405
+    assert response.json()["error"]["code"] == "405"
+    assert "GET" in response.headers["allow"]
