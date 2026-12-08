@@ -1,5 +1,7 @@
 """FastAPI application factory: construct dependencies and register routes."""
 
+from importlib.metadata import version
+
 from fastapi import FastAPI, Request
 
 from mts.config import Config
@@ -12,7 +14,15 @@ from .routes import catalog, health, transform
 def create_app(config: Config | None = None, *, formats=None, engines=None) -> FastAPI:
     """Create an independent app and service, also suitable for pytest fixtures."""
     config = config or Config.from_env()
-    app = FastAPI(title="Metadata Transformation Service")
+    app = FastAPI(
+        title="Metadata Transformation Service",
+        version=version("metadata-transformation-service"),
+        description=(
+            "Transforms metadata records between schemas and serialization formats "
+            "by running managed crosswalks and converters. Every response includes "
+            "a transformation report."
+        ),
+    )
     app.state.service = TransformationService(config, formats=formats, engines=engines)
     app.include_router(health.router)
     app.include_router(catalog.router)

@@ -5,11 +5,21 @@ from dataclasses import asdict
 from fastapi import APIRouter
 
 from mts.api.dependencies import ServiceDep
+from mts.api.schemas import (
+    Capabilities,
+    ConvertersResponse,
+    CrosswalksResponse,
+    SchemasResponse,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["catalog"])
 
 
-@router.get("/schemas")
+@router.get(
+    "/schemas",
+    summary="Supported schemas and their formats",
+    response_model=SchemasResponse,
+)
 def schemas(service: ServiceDep) -> dict:
     return {
         "schemas": [
@@ -23,7 +33,9 @@ def schemas(service: ServiceDep) -> dict:
     }
 
 
-@router.get("/crosswalks")
+@router.get(
+    "/crosswalks", summary="Available crosswalks", response_model=CrosswalksResponse
+)
 def crosswalks(service: ServiceDep) -> dict:
     items = []
     for crosswalk in service.catalog.crosswalks:
@@ -34,7 +46,11 @@ def crosswalks(service: ServiceDep) -> dict:
     return {"crosswalks": items}
 
 
-@router.get("/converters")
+@router.get(
+    "/converters",
+    summary="Direct converters within one schema",
+    response_model=ConvertersResponse,
+)
 def converters(service: ServiceDep) -> dict:
     """List direct serialization conversions independently of crosswalks."""
     return {
@@ -45,7 +61,9 @@ def converters(service: ServiceDep) -> dict:
     }
 
 
-@router.get("/capabilities")
+@router.get(
+    "/capabilities", summary="Limits and supported formats", response_model=Capabilities
+)
 def capabilities(service: ServiceDep) -> dict:
     return {
         "max_metadata_bytes": service.config.max_metadata_bytes,

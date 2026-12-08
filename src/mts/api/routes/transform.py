@@ -6,21 +6,46 @@ from typing import Annotated
 from fastapi import APIRouter, Form
 
 from mts.api.dependencies import ServiceDep
-from mts.api.schemas import TransformBody, UploadForm
+from mts.api.schemas import ErrorResponse, TransformBody, TransformResponse, UploadForm
 from mts.core.exceptions import TransformationError
 from mts.core.models import TransformationRequest
 
 router = APIRouter(prefix="/api/v1", tags=["transform"])
 
+ERROR_RESPONSES = {
+    400: {"model": ErrorResponse, "description": "Invalid request"},
+    413: {"model": ErrorResponse, "description": "Configured size limit exceeded"},
+    422: {
+        "model": ErrorResponse,
+        "description": "Source validation, transformation or target validation failed",
+    },
+    500: {"model": ErrorResponse, "description": "Internal service error"},
+}
 
-@router.post("/transform")
+
+@router.post(
+    "/transform",
+    summary="Transform a record sent as JSON",
+    response_model=TransformResponse,
+    response_model_exclude_unset=True,
+    responses=ERROR_RESPONSES,
+)
 def transform(body: TransformBody, service: ServiceDep) -> dict:
-    """Transform one metadata record sent as JSON text."""
+    """Transform one metadata record sent as JSON text.
+
+    JSON only: to send a file, use `POST /api/v1/transform/upload`.
+    """
     result = service.transform(TransformationRequest(**body.model_dump()))
     return asdict(result)
 
 
-@router.post("/transform/upload")
+@router.post(
+    "/transform/upload",
+    summary="Transform an uploaded record file",
+    response_model=TransformResponse,
+    response_model_exclude_unset=True,
+    responses=ERROR_RESPONSES,
+)
 def transform_upload(
     form: Annotated[UploadForm, Form(media_type="multipart/form-data")],
     service: ServiceDep,
