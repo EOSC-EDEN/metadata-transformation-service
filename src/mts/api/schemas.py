@@ -2,6 +2,7 @@
 
 from typing import Annotated
 
+from fastapi import UploadFile
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 NonEmptyStr = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
@@ -23,3 +24,9 @@ class TransformBody(TransformOptions):
     """JSON request: the options plus the metadata record as text."""
 
     metadata: NonEmptyStr
+
+
+class UploadForm(TransformOptions):
+    """Multipart request: the options as form fields plus the metadata file."""
+
+    file: UploadFile

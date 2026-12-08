@@ -1,6 +1,5 @@
 """Cross-schema examples exercise each input/output representation through the API."""
 
-import io
 import json
 
 import pytest
@@ -17,20 +16,21 @@ def semantic_xml(text):
     ]
 
 
-@pytest.mark.skip(reason="upload operation: step 5")
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["output"])
 def test_cross_schema_combinations(client, case):
     response = client.post(
-        "/api/v1/transform",
+        "/api/v1/transform/upload",
         data={
             "source_schema": case["source"],
             "target_schema": case["target"],
             "input_format": case["input_format"],
             "output_format": case["output_format"],
+        },
+        files={
             "file": (
-                io.BytesIO((ROOT / "examples/inputs" / case["input"]).read_bytes()),
                 case["input"],
-            ),
+                (ROOT / "examples/inputs" / case["input"]).read_bytes(),
+            )
         },
     )
     assert response.status_code == 200, response.json()
