@@ -4,11 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metadata-transformation-service"
-version = "0.1.0"
-description = "A small metadata transformation core and Flask API"
+version = "0.2.0"
+description = "A small metadata transformation core and FastAPI"
 requires-python = ">=3.14"
 dependencies = [
-    "Flask>=3.1,<4",
     "saxonche>=12.9,<14",
     "lxml>=5.3,<7",
     "jsonschema>=4.23,<5",
@@ -20,7 +19,6 @@ dependencies = [
 
 [project.optional-dependencies]
 server = [
-    "gunicorn>=23,<24",
     "uvicorn>=0.55,<1", 
 ]
 dev = [

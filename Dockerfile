@@ -10,4 +10,4 @@ RUN pip install --no-cache-dir ".[server]" \
 COPY resources ./resources
 USER mts
 EXPOSE 5000
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--timeout", "60", "--access-logfile", "-", "mts.api:create_app()"]
+CMD ["uvicorn", "--factory", "mts.api:create_app", "--host", "0.0.0.0", "--port", "5000", "--workers", "2"]
