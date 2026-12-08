@@ -4,7 +4,7 @@ The Metadata Transformation Service (MTS) provides a REST API for transforming m
 
 All endpoints are relative to the service root (e.g. `http://localhost:5000`). The API accepts metadata as a file upload or as a JSON request body. Responses are returned in JSON, with transformed metadata included as a serialized string.
 
-The API contract is defined in the [OpenAPI specification](https://github.com/EOSC-EDEN/metadata-transformation-service/blob/main/docs/openapi.yaml).
+The API contract is the OpenAPI document generated from the code. See the [OpenAPI reference](openapi.md), or `/docs` on a running instance.
 
 ## Transformation
 

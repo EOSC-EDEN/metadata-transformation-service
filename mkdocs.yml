@@ -9,11 +9,14 @@ docs_dir: docs
 
 exclude_docs: |
   casts/
-  requirements.txt
-  Dockerfile
+  hooks/
+
+hooks:
+  - docs/hooks/openapi.py
 
 plugins:
   - search
+  - swagger-ui-tag
 
 theme:
   name: material
@@ -49,4 +52,5 @@ nav:
   - Extensions: extensions.md
   - Reference:
       - REST API: reference/rest-api.md
+      - OpenAPI: reference/openapi.md
   - Specification: specification.md

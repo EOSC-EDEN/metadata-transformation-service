@@ -103,7 +103,10 @@ is also returned as a string, keeping one response shape for both output types.
 A failed target validation returns an error and report, without output metadata.
 
 `GET /health`, `/api/v1/schemas`, `/api/v1/crosswalks`, `/api/v1/converters`, and
-`/api/v1/capabilities` provide discovery. The contract is in `docs/openapi.yaml`.
+`/api/v1/capabilities` provide discovery. The OpenAPI document is generated from
+the code: Swagger UI at `/docs`, JSON at `/openapi.json`, and the
+[OpenAPI reference](https://eosc-eden.github.io/metadata-transformation-service/reference/openapi/)
+in the documentation.
 
 ## Core use without Flask
 
