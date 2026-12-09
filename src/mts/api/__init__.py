@@ -22,6 +22,23 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
             "by running managed crosswalks and converters. Every response includes "
             "a transformation report."
         ),
+        openapi_tags=[
+            {"name": "health", "description": "Whether the service is running."},
+            {
+                "name": "catalog",
+                "description": (
+                    "The schemas, crosswalks and converters this instance offers, "
+                    "and its limits."
+                ),
+            },
+            {
+                "name": "transform",
+                "description": (
+                    "Transform a metadata record, sent as JSON text or as an "
+                    "uploaded file."
+                ),
+            },
+        ],
     )
     app.state.service = TransformationService(config, formats=formats, engines=engines)
     app.include_router(health.router)
