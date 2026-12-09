@@ -3,9 +3,12 @@
 from importlib.metadata import version
 
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 
 from mts.config import Config
 from mts.core.transformation import TransformationService
+from mts.web import HERE as WEB_DIR
+from mts.web import routes as web
 
 from .errors import http_error, register_error_handlers
 from .routes import catalog, health, transform
@@ -44,6 +47,8 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
     app.include_router(health.router)
     app.include_router(catalog.router)
     app.include_router(transform.router)
+    app.include_router(web.router)
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     register_error_handlers(app)
 
     @app.middleware("http")
