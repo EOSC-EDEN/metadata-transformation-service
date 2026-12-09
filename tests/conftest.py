@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from mts.api import create_app
 from mts.config import Config
@@ -23,7 +24,7 @@ def service(config):
 
 @pytest.fixture
 def client(config):
-    return create_app(config).test_client()
+    return TestClient(create_app(config))
 
 
 @pytest.fixture

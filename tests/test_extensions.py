@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 
 from mts.api import create_app
 from mts.config import Config
@@ -71,18 +72,20 @@ def test_custom_json_schema(tmp_path):
  </xsl:template>
 </xsl:stylesheet>""",
     )
-    client = create_app(
-        Config(resource_path=tmp_path),
-        formats={**default_formats(), "json-upper": default_formats()["json"]},
-    ).test_client()
+    client = TestClient(
+        create_app(
+            Config(resource_path=tmp_path),
+            formats={**default_formats(), "json-upper": default_formats()["json"]},
+        )
+    )
     result = submit(client, '{"name":"Marcella"}', "json")
     assert result.status_code == 200
-    assert json.loads(result.json["metadata"]) == {"name": "MARCELLA"}
-    assert client.get("/api/v1/capabilities").json["input_formats"] == [
+    assert json.loads(result.json()["metadata"]) == {"name": "MARCELLA"}
+    assert client.get("/api/v1/capabilities").json()["input_formats"] == [
         "json",
         "json-upper",
     ]
-    assert client.get("/api/v1/schemas").json["schemas"][0]["id"] == "custom"
+    assert client.get("/api/v1/schemas").json()["schemas"][0]["id"] == "custom"
 
 
 def compile_lines(path):
@@ -110,24 +113,26 @@ class LinesEngine:
 
 def test_custom_format_engine_and_discovery(tmp_path):
     catalog(tmp_path, "lines", "2", "uppercase-lines")
-    client = create_app(
-        Config(resource_path=tmp_path),
-        formats={
-            "lines": Format("text/plain", compile_lines),
-            "lines-upper": Format("text/plain", compile_lines),
-        },
-        engines=[LinesEngine()],
-    ).test_client()
+    client = TestClient(
+        create_app(
+            Config(resource_path=tmp_path),
+            formats={
+                "lines": Format("text/plain", compile_lines),
+                "lines-upper": Format("text/plain", compile_lines),
+            },
+            engines=[LinesEngine()],
+        )
+    )
     result = submit(client, "one\ntwo", "lines")
     assert result.status_code == 200
-    assert result.json["metadata"] == "ONE\nTWO"
-    assert result.json["media_type"] == "text/plain"
-    info = client.get("/api/v1/capabilities").json
+    assert result.json()["metadata"] == "ONE\nTWO"
+    assert result.json()["media_type"] == "text/plain"
+    info = client.get("/api/v1/capabilities").json()
     assert info["input_formats"] == info["output_formats"] == ["lines", "lines-upper"]
     assert info["media_types"]["lines"] == "text/plain"
     invalid = submit(client, "one", "lines")
     assert invalid.status_code == 422
-    assert invalid.json["error"]["stage"] == "source_validation"
+    assert invalid.json()["error"]["stage"] == "source_validation"
 
 
 def test_missing_format_registration(tmp_path):

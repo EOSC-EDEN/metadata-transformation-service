@@ -7,7 +7,7 @@ from mts.core.models import TransformationRequest
 
 
 def test_clean_crosswalk_definition(client):
-    items = client.get("/api/v1/crosswalks").json["crosswalks"]
+    items = client.get("/api/v1/crosswalks").json()["crosswalks"]
     assert {c["id"] for c in items} == {
         "datacite-to-dc",
         "dc-to-datacite",
@@ -74,7 +74,7 @@ def test_runtime_warning_still_reported(service, metadata):
     "inf,out", [("xml", "xml"), ("xml", "json"), ("json", "xml"), ("json", "json")]
 )
 def test_every_advertised_pair(client, inf, out):
-    for c in client.get("/api/v1/crosswalks").json["crosswalks"]:
+    for c in client.get("/api/v1/crosswalks").json()["crosswalks"]:
         if (
             inf not in c["supported_input_formats"]
             or out not in c["supported_output_formats"]
@@ -96,4 +96,4 @@ def test_every_advertised_pair(client, inf, out):
                 "output_format": out,
             },
         )
-        assert response.status_code == 200, response.json
+        assert response.status_code == 200, response.json()

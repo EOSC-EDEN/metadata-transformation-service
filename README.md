@@ -38,8 +38,8 @@ docker compose logs -f mts
 docker compose down
 ```
 
-The single container runs Gunicorn as a non-root user. The API is published on
-localhost port 5000. Resources are mounted read-only from `./resources` so you
+The single container runs Uvicorn as a non-root user. The API is published on
+localhost port 5000, with Swagger UI at http://localhost:5000/docs. Resources are mounted read-only from `./resources` so you
 can edit the catalog or mappings and run `docker compose restart mts` to reload. Rebuild after changing Python code or dependencies. 
 
 ## Development
@@ -47,13 +47,13 @@ can edit the catalog or mappings and run `docker compose restart mts` to reload.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[dev,server]'
 python examples/transform.py
-flask --app mts.api:create_app run
+uvicorn --factory mts.api:create_app --reload --port 5000
 ```
 
-The Flask development server listens at http://127.0.0.1:5000. For deployment,
-use a production WSGI server behind HTTPS. The project is a prototype, not a
+The development server listens at http://127.0.0.1:5000 (Swagger UI at `/docs`, ReDoc at `/redoc`).
+For deployment, run Uvicorn behind HTTPS. The project is a prototype, not a
 complete implementation of every requirement in the supplied specification.
 
 ## Development checks
@@ -73,7 +73,7 @@ API submission methods. `docs/architecture.md` explains the extension points.
 ## Transform a file
 
 ```bash
-curl http://127.0.0.1:5000/api/v1/transform \
+curl http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F file=@examples/inputs/datacite.xml
@@ -83,7 +83,7 @@ For the reverse example, use source `oai-dc`, target `datacite-4.1`, and
 `examples/inputs/dublincore.xml`. For XML → JSON, use source and target
 `datacite-4.1`, `output_format=json`, and `examples/inputs/datacite.xml`.
 
-Text submission uses the same endpoint with an `application/json` body:
+Text submission uses `POST /api/v1/transform` with an `application/json` body:
 
 ```json
 {
@@ -103,9 +103,12 @@ is also returned as a string, keeping one response shape for both output types.
 A failed target validation returns an error and report, without output metadata.
 
 `GET /health`, `/api/v1/schemas`, `/api/v1/crosswalks`, `/api/v1/converters`, and
-`/api/v1/capabilities` provide discovery. The contract is in `docs/openapi.yaml`.
+`/api/v1/capabilities` provide discovery. The OpenAPI document is generated from
+the code: Swagger UI at `/docs`, ReDoc at `/redoc`, JSON at `/openapi.json`, and the
+[OpenAPI reference](https://eosc-eden.github.io/metadata-transformation-service/reference/openapi/)
+in the documentation.
 
-## Core use without Flask
+## Core use without the web API
 
 ```python
 from pathlib import Path
@@ -128,7 +131,7 @@ print(result.report)
 ## Configuration
 
 `src/mts/config.py` defines the `Config` dataclass. Pass it explicitly or use
-`Config.from_env()` (the Flask factory default). Supported environment overrides:
+`Config.from_env()` (the default of `create_app`). Supported environment overrides:
 
 | Variable | Default | Meaning |
 |---|---|---|

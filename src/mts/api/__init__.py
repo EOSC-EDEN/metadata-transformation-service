@@ -1,24 +1,59 @@
-"""Flask application factory: construct dependencies and register routes."""
+"""FastAPI application factory: construct dependencies and register routes."""
 
-from flask import Flask
+from importlib.metadata import version
+
+from fastapi import FastAPI, Request
 
 from mts.config import Config
 from mts.core.transformation import TransformationService
 
-from .errors import register_error_handlers
-from .routes.catalog import catalog_blueprint
-from .routes.health import health
-from .routes.transform import create_transform_blueprint
+from .errors import http_error, register_error_handlers
+from .routes import catalog, health, transform
 
 
-def create_app(config: Config | None = None, *, formats=None, engines=None):
+def create_app(config: Config | None = None, *, formats=None, engines=None) -> FastAPI:
     """Create an independent app and service, also suitable for pytest fixtures."""
     config = config or Config.from_env()
-    app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = config.max_request_bytes
-    service = TransformationService(config, formats=formats, engines=engines)
-    app.register_blueprint(health)
-    app.register_blueprint(catalog_blueprint(service))
-    app.register_blueprint(create_transform_blueprint(service))
+    app = FastAPI(
+        title="Metadata Transformation Service",
+        version=version("metadata-transformation-service"),
+        description=(
+            "Transforms metadata records between schemas and serialization formats "
+            "by running managed crosswalks and converters. Every response includes "
+            "a transformation report."
+        ),
+        openapi_tags=[
+            {"name": "health", "description": "Whether the service is running."},
+            {
+                "name": "catalog",
+                "description": (
+                    "The schemas, crosswalks and converters this instance offers, "
+                    "and its limits."
+                ),
+            },
+            {
+                "name": "transform",
+                "description": (
+                    "Transform a metadata record, sent as JSON text or as an "
+                    "uploaded file."
+                ),
+            },
+        ],
+    )
+    app.state.service = TransformationService(config, formats=formats, engines=engines)
+    app.include_router(health.router)
+    app.include_router(catalog.router)
+    app.include_router(transform.router)
     register_error_handlers(app)
+
+    @app.middleware("http")
+    async def limit_request_size(request: Request, call_next):
+        """Refuse bodies above max_request_bytes before they are read."""
+        length = request.headers.get("content-length", "0")
+        if not length.isdigit():
+            return http_error(400, "Invalid Content-Length header")
+        if int(length) > config.max_request_bytes:
+            return http_error(413, "Request exceeds the configured size limit")
+        return await call_next(request)
+
     return app

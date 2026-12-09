@@ -9,7 +9,7 @@ from mts.core.catalog import Catalog
 
 
 def test_discovery_defaults(client):
-    schemas = client.get("/api/v1/schemas").json["schemas"]
+    schemas = client.get("/api/v1/schemas").json()["schemas"]
     choices = {
         s["version"]: s["is_default"] for s in schemas if s["family"] == "datacite"
     }
@@ -43,15 +43,15 @@ def test_reverse_release_validation(client):
     base = submit("4.1", metadata)
     newer = submit("4.7", metadata)
     assert base.status_code == newer.status_code == 200
-    assert base.json["metadata"] == newer.json["metadata"]
-    assert newer.json["report"]["target_schema"] == {
+    assert base.json()["metadata"] == newer.json()["metadata"]
+    assert newer.json()["report"]["target_schema"] == {
         "id": "datacite-4.7",
         "version": "4.7",
         "family": "datacite",
     }
     preprint = metadata.replace(">Dataset<", ">Preprint<")
     assert submit("4.7", preprint).status_code == 200
-    assert submit("4.1", preprint).json["error"]["stage"] == "target_validation"
+    assert submit("4.1", preprint).json()["error"]["stage"] == "target_validation"
     assert (
         submit("4.7", metadata.replace("10.1234/mts-example", "10.bad")).status_code
         == 422

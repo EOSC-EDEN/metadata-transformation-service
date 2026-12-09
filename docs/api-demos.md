@@ -1,6 +1,6 @@
 # API demos: DataCite ↔ Dublin Core, XML and JSON
 
-From the project root, start `flask --app mts.api:create_app run`.
+From the project root, start `uvicorn --factory mts.api:create_app --port 5000`.
 Run the following commands in a second Bash terminal. Every response contains
 serialized metadata plus the validation and transformation report. Schema IDs
 and JSON profiles remain those documented in the README.
@@ -8,13 +8,13 @@ and JSON profiles remain those documented in the README.
 ## datacite-4.1 XML → oai-dc JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/datacite.xml \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/datacite-to-dc-xml-to-json.json`.
@@ -22,13 +22,13 @@ Expected output metadata: `examples/outputs/datacite-to-dc-xml-to-json.json`.
 ## datacite-4.1 JSON → oai-dc XML
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/datacite.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/datacite-to-dc-json-to-xml.xml`.
@@ -36,13 +36,13 @@ Expected output metadata: `examples/outputs/datacite-to-dc-json-to-xml.xml`.
 ## datacite-4.1 JSON → oai-dc JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=json \
   -F output_format=json \
   -F file=@examples/inputs/datacite.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/datacite-to-dc-json-to-json.json`.
@@ -50,13 +50,13 @@ Expected output metadata: `examples/outputs/datacite-to-dc-json-to-json.json`.
 ## oai-dc XML → datacite-4.1 JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/dublincore.xml \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/dc-to-datacite-xml-to-json.json`.
@@ -64,13 +64,13 @@ Expected output metadata: `examples/outputs/dc-to-datacite-xml-to-json.json`.
 ## oai-dc JSON → datacite-4.1 XML
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/dublincore.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/dc-to-datacite-json-to-xml.xml`.
@@ -78,13 +78,13 @@ Expected output metadata: `examples/outputs/dc-to-datacite-json-to-xml.xml`.
 ## oai-dc JSON → datacite-4.1 JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
   -F input_format=json \
   -F output_format=json \
   -F file=@examples/inputs/dublincore.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/dc-to-datacite-json-to-json.json`.
@@ -93,13 +93,13 @@ Expected output metadata: `examples/outputs/dc-to-datacite-json-to-json.json`.
 ## Conversion without a schema change
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform \
+curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=oai-dc \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/dublincore.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 This returns `report.crosswalk: null` and one entry in `report.conversions`.

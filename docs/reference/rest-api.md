@@ -2,21 +2,23 @@
 
 The Metadata Transformation Service (MTS) provides a REST API for transforming metadata between schemas and serialization formats.
 
-All endpoints are relative to the service root (e.g. `http://localhost:5000`). The API accepts metadata as a file upload or as a JSON request body. Responses are returned in JSON, with transformed metadata included as a serialized string.
+All endpoints are relative to the service root (e.g. `http://localhost:5000`). The API accepts metadata as a JSON request body (`/transform`) or as a file upload (`/transform/upload`). Responses are returned in JSON, with transformed metadata included as a serialized string.
 
-The API contract is defined in the [OpenAPI specification](https://github.com/EOSC-EDEN/metadata-transformation-service/blob/main/docs/openapi.yaml).
+The API contract is the OpenAPI document generated from the code. See the [OpenAPI reference](openapi.md), or `/docs` on a running instance.
 
 ## Transformation
 
 | Endpoint | Description |
 |---|---|
-| `POST /api/v1/transform` | Transform one metadata record between schemas, schema versions, and/or serialization formats. Accepts a file upload (`multipart/form-data`) or a JSON request body (`application/json`). |
+| `POST /api/v1/transform` | Transform one metadata record sent as JSON (`application/json`), with the record in `metadata`. |
+| `POST /api/v1/transform/upload` | The same, with the record uploaded as `file` (`multipart/form-data`). |
 
 The following parameters are supported:
 
 | Parameter | Required | Description |
 |---|---|---|
-| `file` / `metadata` | Yes | Input metadata, supplied as an uploaded file or a serialized string in a JSON request. |
+| `metadata` | Yes, for `/transform` | Input metadata as a serialized string in the JSON body. |
+| `file` | Yes, for `/transform/upload` | Input metadata as an uploaded UTF-8 file. |
 | `source_schema` | Yes | Identifier of the source metadata schema (e.g. `datacite-4.1`). |
 | `target_schema` | Yes | Identifier of the target metadata schema (e.g. `oai-dc`). |
 | `input_format` | No | Input serialization format (e.g. `xml` or `json`). Defaults to `xml`. |
@@ -26,7 +28,7 @@ The following parameters are supported:
 For example, to transform DataCite XML metadata to Dublin Core JSON:
 
 ```bash
-curl http://localhost:5000/api/v1/transform \
+curl http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=xml \
@@ -66,19 +68,8 @@ The response includes:
 | `report.serialization_transformation` | Whether serialization conversion was performed. |
 | `report.conversions` | Information about serialization conversions performed. |
 
-## Errors
+The [OpenAPI reference](openapi.md) lists every field, including `report.source_schema`, `report.target_schema` and `report.field_mappings`.
 
-Invalid requests or failed transformations return a JSON error response containing an `error` object and a transformation `report`.
-
-| HTTP status | Description |
-|---|---|
-| `400 Bad Request` | Invalid or unsupported transformation request. |
-| `413 Content Too Large` | Request exceeds the configured size limits. |
-| `415 Unsupported Media Type` | Unsupported request content type. |
-| `422 Unprocessable Content` | Source validation, transformation, or target validation failed. |
-| `500 Internal Server Error` | Unexpected service error. |
-
-The `error` object contains a `code`, a `message`, and optionally a `stage` identifying where the failure occurred.
 ### Field mappings
 
 The shared DataCite 4.1 and 4.7 to Simple Dublin Core stylesheet returns record-specific rows in
@@ -117,3 +108,16 @@ The target XSD checks the resource type. For example, Dataset is accepted by
 both releases and Preprint is accepted by 4.7 only. The shared profile requires
 one DOI, publisher, four-digit year and general resource type, plus creator and
 title. Optional DataCite publisher identifiers cannot be inferred from a DC name.
+
+## Errors
+
+Invalid requests or failed transformations return a JSON error response containing an `error` object and a transformation `report`.
+
+| HTTP status | Description |
+|---|---|
+| `400 Bad Request` | Invalid request, including a wrong content type. Sending a file to `/transform` instead of `/transform/upload` gives this error. |
+| `413 Content Too Large` | Request exceeds the configured size limits. |
+| `422 Unprocessable Content` | Source validation, transformation, or target validation failed. |
+| `500 Internal Server Error` | Unexpected service error. |
+
+The `error` object contains a `code`, a `message`, optionally a `stage` identifying where the failure occurred, and for invalid requests `details`: the invalid fields, each with `field`, `message` and `type`.

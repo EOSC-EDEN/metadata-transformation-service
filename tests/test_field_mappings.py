@@ -14,7 +14,7 @@ def report(client, filename, output_format="xml", source_schema="datacite-4.7"):
         },
     )
     assert response.status_code == 200
-    return response.json["report"]
+    return response.json()["report"]
 
 
 def test_full_example_reports_actual_branches(client):
@@ -69,7 +69,7 @@ def test_shared_fields_map_identically_across_versions(client):
             },
         )
         assert response.status_code == 200
-        results.append(response.json)
+        results.append(response.json())
     assert "<dc:subject>Salinity</dc:subject>" in results[0]["metadata"]
     assert results[0]["metadata"] == results[1]["metadata"]
     assert (

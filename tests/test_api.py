@@ -1,11 +1,14 @@
 """The API contract covers text, uploads, discovery, and transport failures."""
 
-import io
+import json
 from dataclasses import replace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from mts.api import create_app
+
+FIELDS = {"source_schema": "datacite-4.1", "target_schema": "oai-dc"}
 
 
 @pytest.mark.parametrize(
@@ -19,18 +22,19 @@ def test_text_and_upload_agree(client, metadata):
     fields = {"source_schema": "datacite-4.1", "target_schema": "oai-dc"}
     text = client.post("/api/v1/transform", json={**fields, "metadata": metadata})
     upload = client.post(
-        "/api/v1/transform",
-        data={**fields, "file": (io.BytesIO(metadata.encode()), "record.xml")},
+        "/api/v1/transform/upload",
+        data=fields,
+        files={"file": ("record.xml", metadata.encode())},
     )
     assert text.status_code == upload.status_code == 200
-    assert text.json == upload.json
+    assert text.json() == upload.json()
 
 
 @pytest.mark.parametrize("body", [None, [], {}, {"metadata": 42}, {"unknown": "value"}])
 def test_invalid_fields(client, body):
     response = client.post("/api/v1/transform", json=body)
-    assert response.status_code in (400, 415)
-    assert "error" in response.json
+    assert response.status_code == 400
+    assert "error" in response.json()
 
 
 def test_invalid_xml(client):
@@ -43,28 +47,99 @@ def test_invalid_xml(client):
         },
     )
     assert response.status_code == 422
-    assert "metadata" not in response.json
+    assert "metadata" not in response.json()
 
 
 def test_transport_limit(config):
-    client = create_app(replace(config, max_request_bytes=100)).test_client()
+    client = TestClient(create_app(replace(config, max_request_bytes=100)))
     response = client.post(
-        "/api/v1/transform", data="x" * 101, content_type="application/json"
+        "/api/v1/transform",
+        content="x" * 101,
+        headers={"Content-Type": "application/json"},
     )
     assert response.status_code == 413
-    assert response.is_json
+    assert response.headers["content-type"] == "application/json"
 
 
 def test_invalid_utf8(client):
     response = client.post(
-        "/api/v1/transform", data={"file": (io.BytesIO(b"\xff"), "record.xml")}
+        "/api/v1/transform/upload",
+        data=FIELDS,
+        files={"file": ("record.xml", b"\xff")},
     )
     assert response.status_code == 400
+    assert response.json()["error"]["code"] == "invalid_request"
 
 
 def test_malformed_json(client):
     response = client.post(
-        "/api/v1/transform", data="{", content_type="application/json"
+        "/api/v1/transform", content="{", headers={"Content-Type": "application/json"}
     )
     assert response.status_code == 400
-    assert response.is_json
+    assert response.headers["content-type"] == "application/json"
+
+
+def test_unknown_path(client):
+    response = client.get("/api/v1/unknown")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "404"
+
+
+def test_wrong_method(client):
+    response = client.post("/health")
+    assert response.status_code == 405
+    assert response.json()["error"]["code"] == "405"
+    assert "GET" in response.headers["allow"]
+
+
+def test_whitespace_metadata(client):
+    response = client.post("/api/v1/transform", json={**FIELDS, "metadata": "   "})
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "metadata"
+
+
+def test_null_crosswalk_id(client, metadata):
+    body = {**FIELDS, "metadata": metadata, "crosswalk_id": None}
+    assert client.post("/api/v1/transform", json=body).status_code == 200
+
+
+def test_wrong_content_type(client, metadata):
+    response = client.post(
+        "/api/v1/transform",
+        content=json.dumps({**FIELDS, "metadata": metadata}),
+        headers={"content-type": "text/plain"},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "body"
+
+
+def test_upload_rejects_unknown_field(client, metadata):
+    response = client.post(
+        "/api/v1/transform/upload",
+        data={**FIELDS, "metadata": metadata},
+        files={"file": ("record.xml", metadata.encode())},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "metadata"
+
+
+def test_upload_needs_file(client):
+    response = client.post("/api/v1/transform/upload", data=FIELDS)
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "file"
+
+
+def test_upload_empty_file(client):
+    response = client.post(
+        "/api/v1/transform/upload", data=FIELDS, files={"file": ("record.xml", b"  ")}
+    )
+    assert response.status_code == 400
+
+
+def test_multipart_on_json_operation(client, metadata):
+    response = client.post(
+        "/api/v1/transform",
+        data=FIELDS,
+        files={"file": ("record.xml", metadata.encode())},
+    )
+    assert response.status_code == 400

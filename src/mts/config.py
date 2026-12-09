@@ -1,4 +1,4 @@
-"""Application settings; the core has no dependency on Flask."""
+"""Application settings; the core has no dependency on the web framework."""
 
 import os
 from dataclasses import dataclass
