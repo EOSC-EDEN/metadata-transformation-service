@@ -599,7 +599,7 @@ dev = [
 docs = [
     { name = "mkdocs" },
     { name = "mkdocs-material" },
-    { name = "mkdocs-swagger-ui-tag" },
+    { name = "mkdocs-redoc-tag" },
 ]
 server = [
     { name = "uvicorn" },
@@ -614,7 +614,7 @@ requires-dist = [
     { name = "lxml", specifier = ">=5.3,<7" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = "==1.6.1" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = "==9.8.0" },
-    { name = "mkdocs-swagger-ui-tag", marker = "extra == 'docs'", specifier = "==0.8.1" },
+    { name = "mkdocs-redoc-tag", marker = "extra == 'docs'", specifier = "==0.2.0" },
     { name = "openapi-spec-validator", marker = "extra == 'dev'", specifier = ">=0.7,<1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
     { name = "python-multipart", specifier = ">=0.0.34,<1" },
@@ -694,15 +694,15 @@ wheels = [
 ]
 
 [[package]]
-name = "mkdocs-swagger-ui-tag"
-version = "0.8.1"
+name = "mkdocs-redoc-tag"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e8/ba/c660d28947d1b57a980f7dd5156fb994134c20146a7948c1adb796a80d7f/mkdocs_swagger_ui_tag-0.8.1.tar.gz", hash = "sha256:15f199ca7734c50c088c53bfe9ec806768ad97816badb3a4e72af4e9434252db", size = 1285972, upload-time = "2026-07-10T09:26:21.634Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f7/a4/8f868c441a2be902a44343c349c9d7a4cceefc4141bf18386162d2915478/mkdocs_redoc_tag-0.2.0.tar.gz", hash = "sha256:e50825c19586f2383b97b51d4b225fd83df83556dd2fe27515cb94ee25777897", size = 285868, upload-time = "2025-04-05T14:57:47.621Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/28/28/4709ae7156a1326a9530d8a51632a3369d42392588929969b1d0aa221ff5/mkdocs_swagger_ui_tag-0.8.1-py3-none-any.whl", hash = "sha256:f5d6d0558ed6cfafce54a9f0d874d9e24be0a9b02b2429553afefced61c9e55f", size = 1300296, upload-time = "2026-07-10T09:26:19.494Z" },
+    { url = "https://files.pythonhosted.org/packages/30/ff/63e91376c6198355246dcb2f78d2cccfea8601de9c53817f9682b622673e/mkdocs_redoc_tag-0.2.0-py3-none-any.whl", hash = "sha256:e15c9d45699a05d182676d5a8baf6bc81579543a562891ff1deb3f1524589ca4", size = 287023, upload-time = "2025-04-05T14:57:46.013Z" },
 ]
 
 [[package]]
