@@ -52,7 +52,7 @@ python examples/transform.py
 uvicorn --factory mts.api:create_app --reload --port 5000
 ```
 
-The development server listens at http://127.0.0.1:5000 (Swagger UI at `/docs`).
+The development server listens at http://127.0.0.1:5000 (Swagger UI at `/docs`, ReDoc at `/redoc`).
 For deployment, run Uvicorn behind HTTPS. The project is a prototype, not a
 complete implementation of every requirement in the supplied specification.
 
@@ -104,7 +104,7 @@ A failed target validation returns an error and report, without output metadata.
 
 `GET /health`, `/api/v1/schemas`, `/api/v1/crosswalks`, `/api/v1/converters`, and
 `/api/v1/capabilities` provide discovery. The OpenAPI document is generated from
-the code: Swagger UI at `/docs`, JSON at `/openapi.json`, and the
+the code: Swagger UI at `/docs`, ReDoc at `/redoc`, JSON at `/openapi.json`, and the
 [OpenAPI reference](https://eosc-eden.github.io/metadata-transformation-service/reference/openapi/)
 in the documentation.
 

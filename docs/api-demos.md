@@ -14,7 +14,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/datacite.xml \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/datacite-to-dc-xml-to-json.json`.
@@ -28,7 +28,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/datacite.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/datacite-to-dc-json-to-xml.xml`.
@@ -42,7 +42,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=json \
   -F output_format=json \
   -F file=@examples/inputs/datacite.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/datacite-to-dc-json-to-json.json`.
@@ -56,7 +56,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/dublincore.xml \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/dc-to-datacite-xml-to-json.json`.
@@ -70,7 +70,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/dublincore.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/dc-to-datacite-json-to-xml.xml`.
@@ -84,7 +84,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=json \
   -F output_format=json \
   -F file=@examples/inputs/dublincore.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 Expected output metadata: `examples/outputs/dc-to-datacite-json-to-json.json`.
@@ -99,7 +99,7 @@ curl -s http://127.0.0.1:5000/api/v1/transform/upload \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/dublincore.json \
-  | python -m json.tool
+  | python3 -m json.tool
 ```
 
 This returns `report.crosswalk: null` and one entry in `report.conversions`.
