@@ -40,7 +40,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 "mts.web" = ["templates/*", "static/*"]
 
-[tools.pytest.ini_options]
+[tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
