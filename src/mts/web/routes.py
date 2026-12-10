@@ -2,9 +2,11 @@
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
+from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 
 from mts.api.dependencies import ServiceDep
+from mts.api.errors import DOMAIN_STATUS
 from mts.api.schemas import TransformOptions
 from mts.api.uploads import decode_record
 from mts.core.exceptions import TransformationError
@@ -66,12 +68,40 @@ async def read_record(form, limit: int) -> str:
 async def transform(request: Request, service: ServiceDep):
     form = await request.form()
     values = {k: v for k, v in form.items() if isinstance(v, str)}
-    metadata = await read_record(form, service.config.max_metadata_bytes)
-    options = TransformOptions.model_validate(
-        {k: values[k] for k in OPTION_FIELDS if values.get(k)}
-    )
-    result = await run_in_threadpool(
-        service.transform,
-        TransformationRequest(metadata=metadata, **options.model_dump()),
-    )
+    try:
+        metadata = await read_record(form, service.config.max_metadata_bytes)
+        options = TransformOptions.model_validate(
+            {k: values[k] for k in OPTION_FIELDS if values.get(k)}
+        )
+        result = await run_in_threadpool(
+            service.transform,
+            TransformationRequest(metadata=metadata, **options.model_dump()),
+        )
+    except ValidationError as exc:
+        details = [
+            {"field": ".".join(map(str, e["loc"])), "message": e["msg"]}
+            for e in exc.errors()
+        ]
+        error = {
+            "code": "invalid_request",
+            "message": "Check the form.",
+            "details": details,
+        }
+        return page(request, service, 400, values=values, error=error)
+    except TransformationError as exc:
+        error = {"code": exc.code, "message": str(exc), "stage": exc.stage}
+        report = {"status": "failed", "steps": exc.steps}
+        status = DOMAIN_STATUS.get(exc.code, 400)
+        return page(request, service, status, values=values, error=error, report=report)
     return page(request, service, values=values, result=result, report=result.report)
+
+
+def too_large(request: Request):
+    """The size middleware's answer on the web interface: the form with a message."""
+    service = request.app.state.service
+    limit = service.config.max_request_bytes
+    error = {
+        "code": "413",
+        "message": f"The request exceeds the limit of {limit:,} bytes.",
+    }
+    return page(request, service, 413, error=error)

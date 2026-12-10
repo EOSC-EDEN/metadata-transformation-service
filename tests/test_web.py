@@ -1,7 +1,13 @@
 """The web interface: form, transformation, errors, report and download."""
 
+from dataclasses import replace
+
 import lxml.html
+import pytest
 from conftest import ROOT
+from fastapi.testclient import TestClient
+
+from mts.api import create_app
 
 
 def page(response):
@@ -96,3 +102,48 @@ def test_uploaded_file_is_transformed(client):
         files={"file": ("datacite.json", record, "application/json")},
     )
     assert response.status_code == 200
+
+
+# Step 3: errors
+
+
+@pytest.mark.parametrize(
+    ("metadata", "files"),
+    [("", None), ("<x/>", {"file": ("a.xml", b"<x/>", "application/xml")})],
+    ids=["neither", "both"],
+)
+def test_exactly_one_record(client, metadata, files):
+    response = client.post("/", data=form_data(metadata=metadata), files=files)
+    assert response.status_code == 400
+    assert "one of the two" in page(response).xpath("string(//div[@role='alert'])")
+
+
+def test_invalid_record_shows_the_stage(client, metadata):
+    broken = metadata.replace("titles>", "titlez>")
+    response = client.post("/", data=form_data(metadata=broken))
+    assert response.status_code == 422
+    alert = page(response).xpath("string(//div[@role='alert'])")
+    assert "source_validation" in alert
+    assert "titlez" in alert
+
+
+def test_unknown_schema_is_a_form_error(client, metadata):
+    response = client.post("/", data=form_data(metadata=metadata, target_schema="nope"))
+    assert response.status_code == 400
+
+
+def test_oversized_request_is_a_page(config):
+    small = TestClient(create_app(replace(config, max_request_bytes=100)))
+    response = small.post("/", data=form_data(metadata="x" * 200))
+    assert response.status_code == 413
+    assert response.headers["content-type"].startswith("text/html")
+    api = small.post("/api/v1/transform", json={"metadata": "x" * 200})
+    assert api.json()["error"]["code"] == "413"
+
+
+def test_pasted_markup_is_escaped(client):
+    record = '<script>alert("x")</script>'
+    data = form_data(source_schema="oai-dc", target_schema="oai-dc", metadata=record)
+    response = client.post("/", data=data)
+    assert "<script>alert" not in response.text
+    assert page(response).xpath("//textarea[@name='metadata']/text()") == [record]

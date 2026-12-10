@@ -5,6 +5,18 @@
     <span class="badge badge-{{ status }}">{{ labels[status] }}</span>
   </div>
   <div class="card-body">
+    {% if error %}
+    <div class="error" role="alert">
+      <p><b>{{ error.message }}</b></p>
+      <p class="meta">Code <code>{{ error.code }}</code>{% if error.stage %} · stage <code>{{ error.stage }}</code>{% endif %}</p>
+      {% if error.details %}
+      <ul>
+        {% for d in error.details %}<li><code>{{ d.field }}</code>: {{ d.message }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
+
     {% if report and report.warnings %}
     <h3>Warnings</h3>
     <ul class="warnings">

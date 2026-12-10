@@ -58,6 +58,8 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
         if not length.isdigit():
             return http_error(400, "Invalid Content-Length header")
         if int(length) > config.max_request_bytes:
+            if request.url.path == "/":
+                return web.too_large(request)
             return http_error(413, "Request exceeds the configured size limit")
         return await call_next(request)
 
