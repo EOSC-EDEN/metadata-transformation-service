@@ -162,3 +162,27 @@ def test_report_and_download(client, metadata):
     assert "dc:title" in unquote(href.split(",", 1)[1])
     assert doc.xpath("//details/summary[text()='Report details']")
     assert doc.xpath("//h3[text()='Field mappings']")
+
+
+# Step 6: htmx
+
+
+def test_htmx_gets_only_the_result(client, metadata):
+    headers = {"HX-Request": "true"}
+    response = client.post("/", data=form_data(metadata=metadata), headers=headers)
+    assert response.status_code == 200
+    assert "<html" not in response.text
+    assert page(response).xpath("//a[@download]")
+
+
+def test_htmx_error_is_a_fragment_with_its_status(client):
+    headers = {"HX-Request": "true"}
+    response = client.post("/", data=form_data(), headers=headers)
+    assert response.status_code == 400
+    assert "<form" not in response.text
+
+
+def test_htmx_script_is_local(client):
+    doc = page(client.get("/"))
+    assert doc.xpath("//script/@src") == ["/static/htmx.min.js"]
+    assert client.get("/static/htmx.min.js").status_code == 200

@@ -36,9 +36,12 @@ def form_choices(service: TransformationService) -> dict:
 
 
 def page(request: Request, service, status_code: int = 200, **context):
+    """The whole page, or only the result for htmx (which swaps it into #result)."""
+
+    name = "result.html" if request.headers.get("HX-Request") else "index.html"
     return templates.TemplateResponse(
         request,
-        "index.html",
+        name,
         {**form_choices(service), "labels": STATUS_LABELS, "values": {}, **context},
         status_code=status_code,
     )
