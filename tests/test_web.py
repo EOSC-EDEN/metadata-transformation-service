@@ -1,6 +1,7 @@
 """The web interface: form, transformation, errors, report and download."""
 
 import lxml.html
+from conftest import ROOT
 
 
 def page(response):
@@ -68,3 +69,30 @@ def test_static_files_are_served(client):
 def test_pages_are_not_in_the_openapi(client):
     paths = client.get("/openapi.json").json()["paths"]
     assert "/" not in paths
+
+
+# Step 2: transform
+
+
+def test_pasted_record_is_transformed(client, metadata):
+    response = client.post("/", data=form_data(metadata=metadata))
+    assert response.status_code == 200
+    doc = page(response)
+    assert doc.xpath("//span[contains(@class, 'badge')]/text()")[0].startswith(
+        "Succeeded"
+    )
+    assert "dc:title" in doc.xpath("string(//pre[@class='preview'][1])")
+    # The form keeps what was sent.
+    assert doc.xpath("//select[@name='target_schema']/option[@selected]/@value") == [
+        "oai-dc"
+    ]
+
+
+def test_uploaded_file_is_transformed(client):
+    record = (ROOT / "examples/inputs/datacite.json").read_bytes()
+    response = client.post(
+        "/",
+        data=form_data(input_format="json", output_format="json"),
+        files={"file": ("datacite.json", record, "application/json")},
+    )
+    assert response.status_code == 200

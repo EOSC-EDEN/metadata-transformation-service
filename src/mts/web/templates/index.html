@@ -59,5 +59,7 @@
   </div>
 </form>
 
-<div id="result"></div>
+<div id="result">
+    {% if error or result %}{% include "result.html" %}{% endif %}
+</div>
 {% endblock %}

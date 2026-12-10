@@ -7,7 +7,7 @@ from fastapi import APIRouter, Form
 
 from mts.api.dependencies import ServiceDep
 from mts.api.schemas import ErrorResponse, TransformBody, TransformResponse, UploadForm
-from mts.core.exceptions import TransformationError
+from mts.api.uploads import decode_record
 from mts.core.models import TransformationRequest
 
 router = APIRouter(prefix="/api/v1", tags=["transform"])
@@ -52,17 +52,7 @@ def transform_upload(
 ) -> dict:
     """Transform one metadata record uploaded as a UTF-8 file."""
     limit = service.config.max_metadata_bytes
-    raw = form.file.file.read(limit + 1)
-    if len(raw) > limit:
-        raise TransformationError(
-            "metadata_too_large", "Metadata exceeds configured limit"
-        )
-    try:
-        metadata = raw.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise TransformationError("invalid_request", "Use UTF-8 metadata") from exc
-    if not metadata.strip():
-        raise TransformationError("invalid_request", "Supply a non-empty metadata file")
+    metadata = decode_record(form.file.file.read(limit + 1), limit)
     options = form.model_dump(exclude={"file"})
     result = service.transform(TransformationRequest(metadata=metadata, **options))
     return asdict(result)

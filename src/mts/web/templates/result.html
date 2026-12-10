@@ -1,0 +1,22 @@
+<section class="card" aria-live="polite">
+  <div class="card-header">
+    <h2>Result</h2>
+    {% set status = report.status if report else "failed" %}
+    <span class="badge badge-{{ status }}">{{ labels[status] }}</span>
+  </div>
+  <div class="card-body">
+    {% if report and report.warnings %}
+    <h3>Warnings</h3>
+    <ul class="warnings">
+      {% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if result %}
+    <div class="preview-header">
+      <h3>Output <small>{{ result.media_type }}</small></h3>
+    </div>
+    <pre class="preview">{{ result.metadata }}</pre>
+    {% endif %}
+  </div>
+</section>
