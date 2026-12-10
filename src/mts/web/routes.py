@@ -93,7 +93,16 @@ async def transform(request: Request, service: ServiceDep):
         report = {"status": "failed", "steps": exc.steps}
         status = DOMAIN_STATUS.get(exc.code, 400)
         return page(request, service, status, values=values, error=error, report=report)
-    return page(request, service, values=values, result=result, report=result.report)
+    extension = options.output_format
+    filename = f"{options.source_schema}-to-{options.target_schema}.{extension}"
+    return page(
+        request,
+        service,
+        values=values,
+        result=result,
+        report=result.report,
+        filename=filename,
+    )
 
 
 def too_large(request: Request):

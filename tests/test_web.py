@@ -1,6 +1,7 @@
 """The web interface: form, transformation, errors, report and download."""
 
 from dataclasses import replace
+from urllib.parse import unquote
 
 import lxml.html
 import pytest
@@ -147,3 +148,17 @@ def test_pasted_markup_is_escaped(client):
     response = client.post("/", data=data)
     assert "<script>alert" not in response.text
     assert page(response).xpath("//textarea[@name='metadata']/text()") == [record]
+
+
+# Step 4: report and download
+
+
+def test_report_and_download(client, metadata):
+    doc = page(client.post("/", data=form_data(metadata=metadata)))
+    link = doc.xpath("//a[@download]")[0]
+    assert link.get("download") == "datacite-4.1-to-oai-dc.xml"
+    href = link.get("href")
+    assert href.startswith("data:application/xml;charset=utf-8,")
+    assert "dc:title" in unquote(href.split(",", 1)[1])
+    assert doc.xpath("//details/summary[text()='Report details']")
+    assert doc.xpath("//h3[text()='Field mappings']")
