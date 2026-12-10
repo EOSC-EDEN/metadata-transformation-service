@@ -179,3 +179,8 @@ a.ref-link {
   font-style: italic;
   font-size: 14px;
 }
+
+/* MTS: list the tags and operations in the table of contents, not every schema. */
+.md-nav--secondary nav[aria-label="Schemas"] {
+  display: none;
+}
