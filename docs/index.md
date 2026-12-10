@@ -25,5 +25,6 @@ The service currently uses locally managed schemas and crosswalks. Integration w
 
 | You want to | Read |
 |---|---|
+| Try it in the browser | [Transform a record in the web interface](tutorials/web-interface.md) |
 | Try the service | [API examples](api-demos.md) |
 | Run it | [Run with Docker Compose](https://github.com/EOSC-EDEN/metadata-transformation-service#run-with-docker-compose) |

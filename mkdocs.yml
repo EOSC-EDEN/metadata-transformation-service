@@ -63,6 +63,8 @@ validation:
 
 nav:
   - Home: index.md
+  - Tutorials:
+      - Web interface: tutorials/web-interface.md
   - API demos: api-demos.md
   - Extensions: extensions.md
   - Reference:

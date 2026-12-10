@@ -39,7 +39,8 @@ docker compose down
 ```
 
 The single container runs Uvicorn as a non-root user. The API is published on
-localhost port 5000, with Swagger UI at http://localhost:5000/docs. Resources are mounted read-only from `./resources` so you
+localhost port 5000, with Swagger UI at http://localhost:5000/docs and the web interface at
+http://localhost:5000/. Resources are mounted read-only from `./resources` so you
 can edit the catalog or mappings and run `docker compose restart mts` to reload. Rebuild after changing Python code or dependencies. 
 
 ## Development
@@ -53,6 +54,8 @@ uvicorn --factory mts.api:create_app --reload --port 5000
 ```
 
 The development server listens at http://127.0.0.1:5000 (Swagger UI at `/docs`, ReDoc at `/redoc`).
+The web interface is at http://127.0.0.1:5000/ (see the
+[tutorial](https://eosc-eden.github.io/metadata-transformation-service/tutorials/web-interface/)).
 For deployment, run Uvicorn behind HTTPS. The project is a prototype, not a
 complete implementation of every requirement in the supplied specification.
 
