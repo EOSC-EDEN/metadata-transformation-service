@@ -1,7 +1,5 @@
 # Web interface: Jinja2 templates in the FFIS/MES look
 
-**Status:** accepted (2026-12-09)
-
 Refines ADR 0001, which chose "server-rendered Jinja2 + htmx pages" for the web interface before the
 sister services' interfaces were looked at.
 

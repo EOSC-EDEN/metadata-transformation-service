@@ -1,7 +1,5 @@
 # FastAPI for the MTS web layer
 
-**Status:** accepted (2026-12-06)
-
 MTS moves its API layer (`src/mts/api/`, about 190 lines) from Flask to FastAPI, with server-rendered
 Jinja2 + htmx pages for the TRL6 web UI. FastAPI wins on every P0/P1 item of the TRL6 to-do list where
 the framework matters (OpenAPI generated from the code, Swagger UI, request validation, structured
