@@ -106,3 +106,8 @@ footer a { color: #4f6ef7; text-decoration: none; }
 
 .htmx-indicator { display: none; margin-left: 1rem; color: #555; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+
+@media (min-width: 1280px) {
+  html { font-size: 112.5%; }
+  main { max-width: 1200px; }
+}
