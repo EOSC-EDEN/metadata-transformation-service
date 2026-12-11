@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="card" method="post" action="/" enctype="multipart/form-data" hx-post="/" hx-target="#result" hx-indicator="#spinner">
+  <div class="card-body">
+    <div class="grid">
+      <label>Source schema
+        <select name="source_schema" required>
+          {% for id in schemas %}
+          <option value="{{ id }}" {% if values.source_schema == id %}selected{% endif %}>{{ id }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Target schema
+        <select name="target_schema" required>
+          {% for id in schemas %}
+          <option value="{{ id }}" {% if values.target_schema == id %}selected{% endif %}>{{ id }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Input format
+        <select name="input_format">
+          {% for fmt in formats %}
+          <option value="{{ fmt }}" {% if values.get('input_format', 'xml') == fmt %}selected{% endif %}>{{ fmt | upper }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Output format
+        <select name="output_format">
+          {% for fmt in formats %}
+          <option value="{{ fmt }}" {% if values.get('output_format', 'xml') == fmt %}selected{% endif %}>{{ fmt | upper }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <details {% if values.crosswalk_id %}open{% endif %}>
+      <summary>Advanced</summary>
+      <label>Crosswalk
+        <select name="crosswalk_id">
+          <option value="">Automatic</option>
+          {% for c in crosswalks %}
+          <option value="{{ c.id }}" {% if values.crosswalk_id == c.id %}selected{% endif %}>
+            {{ c.id }} {{ c.version }} ({{ c.source_schema }} → {{ c.target_schema }})
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+    </details>
+
+    <label>Paste a record
+      <textarea name="metadata" rows="10" spellcheck="false">{{ values.metadata }}</textarea>
+    </label>
+    <label>or choose a file
+      <input type="file" name="file" accept=".xml,.json,application/xml,application/json">
+    </label>
+    <p class="hint">At most {{ "{:,}".format(max_metadata_bytes) }} bytes. Nothing is stored.</p>
+
+    <button type="submit">Transform</button>
+    <span id="spinner" class="htmx-indicator">Transforming…</span>
+  </div>
+</form>
+
+<div id="result">
+    {% if error or result %}{% include "result.html" %}{% endif %}
+</div>
+{% endblock %}

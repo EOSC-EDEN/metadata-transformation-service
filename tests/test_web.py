@@ -1,0 +1,207 @@
+"""The web interface: form, transformation, errors, report and download."""
+
+from dataclasses import replace
+from urllib.parse import unquote
+
+import lxml.html
+import pytest
+from conftest import ROOT
+from fastapi.testclient import TestClient
+
+from mts.api import create_app
+
+
+def page(response):
+    return lxml.html.fromstring(response.text)
+
+
+def form_data(**overrides):
+    data = {
+        "source_schema": "datacite-4.1",
+        "target_schema": "oai-dc",
+        "input_format": "xml",
+        "output_format": "xml",
+        "crosswalk_id": "",
+        "metadata": "",
+    }
+    return data | overrides
+
+
+# Step 1: the form
+
+
+def test_form_offers_the_catalog(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    doc = page(response)
+    schemas = doc.xpath("//select[@name='source_schema']/option/@value")
+    assert {"datacite-4.1", "oai-dc"} <= set(schemas)
+    assert doc.xpath("//select[@name='crosswalk_id']/option[1]/@value") == [""]
+    assert doc.xpath("//form/@enctype") == ["multipart/form-data"]
+    assert doc.xpath("//textarea[@name='metadata']")
+    assert doc.xpath("//input[@type='file'][@name='file']")
+
+
+def test_form_defaults_and_lists(client):
+    doc = page(client.get("/"))
+    for name in ("input_format", "output_format"):
+        selected = f"//select[@name='{name}']/option[@selected]/@value"
+        assert doc.xpath(selected) == ["xml"]
+    catalog = client.app.state.service.catalog
+    targets = doc.xpath("//select[@name='target_schema']/option/@value")
+    assert targets == sorted(catalog.schemas)
+    crosswalks = doc.xpath("//select[@name='crosswalk_id']/option/@value")
+    assert crosswalks == ["", *(c.id for c in catalog.crosswalks)]
+
+
+def test_every_field_has_a_label(client):
+    doc = page(client.get("/"))
+    fields = doc.xpath("//form//select | //form//textarea | //form//input")
+    assert fields
+    assert all(field.xpath("ancestor::label") for field in fields)
+
+
+def test_footer_links(client):
+    links = page(client.get("/")).xpath("//footer//a/@href")
+    assert "/docs" in links
+    assert len(links) == 3
+
+
+def test_static_files_are_served(client):
+    assert client.get("/static/style.css").status_code == 200
+    assert client.get("/static/logo-eden.svg").status_code == 200
+
+
+def test_pages_are_not_in_the_openapi(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/" not in paths
+
+
+# Step 2: transform
+
+
+def test_pasted_record_is_transformed(client, metadata):
+    response = client.post("/", data=form_data(metadata=metadata))
+    assert response.status_code == 200
+    doc = page(response)
+    assert doc.xpath("//span[contains(@class, 'badge')]/text()")[0].startswith(
+        "Succeeded"
+    )
+    assert "dc:title" in doc.xpath("string(//pre[@class='preview'][1])")
+    # The form keeps what was sent.
+    assert doc.xpath("//select[@name='target_schema']/option[@selected]/@value") == [
+        "oai-dc"
+    ]
+
+
+def test_uploaded_file_is_transformed(client):
+    record = (ROOT / "examples/inputs/datacite.json").read_bytes()
+    response = client.post(
+        "/",
+        data=form_data(input_format="json", output_format="json"),
+        files={"file": ("datacite.json", record, "application/json")},
+    )
+    assert response.status_code == 200
+
+
+# Step 3: errors
+
+
+@pytest.mark.parametrize(
+    ("metadata", "files"),
+    [("", None), ("<x/>", {"file": ("a.xml", b"<x/>", "application/xml")})],
+    ids=["neither", "both"],
+)
+def test_exactly_one_record(client, metadata, files):
+    response = client.post("/", data=form_data(metadata=metadata), files=files)
+    assert response.status_code == 400
+    assert "one of the two" in page(response).xpath("string(//div[@role='alert'])")
+
+
+def test_invalid_record_shows_the_stage(client, metadata):
+    broken = metadata.replace("titles>", "titlez>")
+    response = client.post("/", data=form_data(metadata=broken))
+    assert response.status_code == 422
+    alert = page(response).xpath("string(//div[@role='alert'])")
+    assert "source_validation" in alert
+    assert "titlez" in alert
+
+
+def test_unknown_schema_is_a_form_error(client, metadata):
+    response = client.post("/", data=form_data(metadata=metadata, target_schema="nope"))
+    assert response.status_code == 400
+
+
+def test_oversized_request_is_a_page(config):
+    small = TestClient(create_app(replace(config, max_request_bytes=100)))
+    response = small.post("/", data=form_data(metadata="x" * 200))
+    assert response.status_code == 413
+    assert response.headers["content-type"].startswith("text/html")
+    api = small.post("/api/v1/transform", json={"metadata": "x" * 200})
+    assert api.json()["error"]["code"] == "413"
+
+
+def test_pasted_markup_is_escaped(client):
+    record = '<script>alert("x")</script>'
+    data = form_data(source_schema="oai-dc", target_schema="oai-dc", metadata=record)
+    response = client.post("/", data=data)
+    assert "<script>alert" not in response.text
+    assert page(response).xpath("//textarea[@name='metadata']/text()") == [record]
+
+
+# Step 4: report and download
+
+
+def test_report_and_download(client, metadata):
+    doc = page(client.post("/", data=form_data(metadata=metadata)))
+    link = doc.xpath("//a[@download]")[0]
+    assert link.get("download") == "datacite-4.1-to-oai-dc.xml"
+    href = link.get("href")
+    assert href.startswith("data:application/xml;charset=utf-8,")
+    assert "dc:title" in unquote(href.split(",", 1)[1])
+    assert doc.xpath("//details/summary[text()='Report details']")
+    assert doc.xpath("//h3[text()='Field mappings']")
+
+
+# Step 6: htmx
+
+
+def test_htmx_gets_only_the_result(client, metadata):
+    headers = {"HX-Request": "true"}
+    response = client.post("/", data=form_data(metadata=metadata), headers=headers)
+    assert response.status_code == 200
+    assert "<html" not in response.text
+    assert page(response).xpath("//a[@download]")
+
+
+def test_htmx_error_is_a_fragment_with_its_status(client):
+    headers = {"HX-Request": "true"}
+    response = client.post("/", data=form_data(), headers=headers)
+    assert response.status_code == 400
+    assert "<form" not in response.text
+
+
+def test_htmx_script_is_local(client):
+    doc = page(client.get("/"))
+    assert doc.xpath("//script/@src") == ["/static/htmx.min.js"]
+    assert client.get("/static/htmx.min.js").status_code == 200
+
+
+# Step 9: optional install
+
+
+def test_without_the_web_extra_only_the_api_is_served(monkeypatch, config):
+    monkeypatch.setattr("mts.api.web_extra_installed", lambda: False)
+    client = TestClient(create_app(config))
+    assert client.get("/").status_code == 404
+    assert client.get("/static/style.css").status_code == 404
+    assert client.get("/api/v1/schemas").status_code == 200
+
+
+def test_without_the_web_extra_a_large_body_on_root_gets_json(monkeypatch, config):
+    monkeypatch.setattr("mts.api.web_extra_installed", lambda: False)
+    small = replace(config, max_request_bytes=10)
+    response = TestClient(create_app(small)).post("/", content=b"x" * 11)
+    assert response.status_code == 413
+    assert response.headers["content-type"] == "application/json"

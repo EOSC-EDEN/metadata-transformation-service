@@ -16,7 +16,6 @@ hooks:
 
 plugins:
   - search
-  - redoc-tag
 
 theme:
   name: material
@@ -43,11 +42,16 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - stylesheets/openapi.css
 
 validation:
   nav:
@@ -59,9 +63,15 @@ validation:
 
 nav:
   - Home: index.md
+  - Tutorials:
+      - Web interface: tutorials/web-interface.md
   - API demos: api-demos.md
   - Extensions: extensions.md
   - Reference:
       - REST API: reference/rest-api.md
       - OpenAPI: reference/openapi.md
   - Specification: specification.md
+  - Decisions:
+      - adr/index.md
+      - FastAPI: adr/0001-fastapi.md
+      - Web interface: adr/0002-web-interface-jinja2.md
