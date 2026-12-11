@@ -1,6 +1,9 @@
 services:
   mts:
-    build: .
+    build: 
+      context: .
+      args:
+        MTS_EXTRAS: ${MTS_EXTRAS:-server,web}
     ports:
       - "127.0.0.1:5000:5000"
     volumes:

@@ -641,7 +641,6 @@ version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
-    { name = "jinja2" },
     { name = "jsonschema" },
     { name = "lxml" },
     { name = "python-multipart" },
@@ -664,13 +663,16 @@ docs = [
 server = [
     { name = "uvicorn" },
 ]
+web = [
+    { name = "jinja2" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = ">=1,<2" },
     { name = "fastapi", specifier = ">=0.165,<1" },
     { name = "httpx2", marker = "extra == 'dev'", specifier = ">=2.18,<3" },
-    { name = "jinja2", specifier = ">=3.1,<4" },
+    { name = "jinja2", marker = "extra == 'web'", specifier = ">=3.1,<4" },
     { name = "jsonschema", specifier = ">=4.23,<5" },
     { name = "lxml", specifier = ">=5.3,<7" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = "==1.6.1" },
@@ -683,7 +685,7 @@ requires-dist = [
     { name = "saxonche", specifier = ">=12.9,<14" },
     { name = "uvicorn", marker = "extra == 'server'", specifier = ">=0.55,<1" },
 ]
-provides-extras = ["server", "dev", "docs"]
+provides-extras = ["server", "web", "dev", "docs"]
 
 [[package]]
 name = "mkdocs"

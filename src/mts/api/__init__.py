@@ -1,17 +1,21 @@
 """FastAPI application factory: construct dependencies and register routes."""
 
 from importlib.metadata import version
+from importlib.util import find_spec
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from mts.config import Config
 from mts.core.transformation import TransformationService
-from mts.web import HERE as WEB_DIR
-from mts.web import routes as web
 
 from .errors import http_error, register_error_handlers
 from .routes import catalog, health, transform
+
+
+def web_extra_installed() -> bool:
+    """The `web` extra (pyproject.toml) only adds jinja2, which mts.web needs."""
+    return find_spec("jinja2") is not None
 
 
 def create_app(config: Config | None = None, *, formats=None, engines=None) -> FastAPI:
@@ -47,8 +51,13 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
     app.include_router(health.router)
     app.include_router(catalog.router)
     app.include_router(transform.router)
-    app.include_router(web.router)
-    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+    web = None
+    if web_extra_installed():
+        from mts.web import HERE as WEB_DIR
+        from mts.web import routes as web
+
+        app.include_router(web.router)
+        app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     register_error_handlers(app)
 
     @app.middleware("http")
@@ -58,7 +67,7 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
         if not length.isdigit():
             return http_error(400, "Invalid Content-Length header")
         if int(length) > config.max_request_bytes:
-            if request.url.path == "/":
+            if web and request.url.path == "/":
                 return web.too_large(request)
             return http_error(413, "Request exceeds the configured size limit")
         return await call_next(request)

@@ -13,12 +13,14 @@ dependencies = [
     "jsonschema>=4.23,<5",
     "fastapi>=0.165,<1",
     "python-multipart>=0.0.34,<1",
-    "jinja2>=3.1,<4",
 ]
 
 [project.optional-dependencies]
 server = [
     "uvicorn>=0.55,<1", 
+]
+web = [
+    "jinja2>=3.1,<4",
 ]
 dev = [
     "pytest>=8,<10",

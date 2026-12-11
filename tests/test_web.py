@@ -186,3 +186,22 @@ def test_htmx_script_is_local(client):
     doc = page(client.get("/"))
     assert doc.xpath("//script/@src") == ["/static/htmx.min.js"]
     assert client.get("/static/htmx.min.js").status_code == 200
+
+
+# Step 9: optional install
+
+
+def test_without_the_web_extra_only_the_api_is_served(monkeypatch, config):
+    monkeypatch.setattr("mts.api.web_extra_installed", lambda: False)
+    client = TestClient(create_app(config))
+    assert client.get("/").status_code == 404
+    assert client.get("/static/style.css").status_code == 404
+    assert client.get("/api/v1/schemas").status_code == 200
+
+
+def test_without_the_web_extra_a_large_body_on_root_gets_json(monkeypatch, config):
+    monkeypatch.setattr("mts.api.web_extra_installed", lambda: False)
+    small = replace(config, max_request_bytes=10)
+    response = TestClient(create_app(small)).post("/", content=b"x" * 11)
+    assert response.status_code == 413
+    assert response.headers["content-type"] == "application/json"
