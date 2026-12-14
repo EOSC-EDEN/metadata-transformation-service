@@ -89,15 +89,14 @@ MTS_PORT=8000 podman compose up --build -d
 ### `setgroups: Invalid argument`
 
 The image runs as UID/GID 10001. If your subordinate ID range (`/etc/subuid`) is smaller, the
-container does not start: `crun: setgroups: Invalid argument`. Easiest solution is to run as an ID inside your range with a `compose.override.yml` next to `compose.yml`
-(git ignores it):
+container does not start: `crun: setgroups: Invalid argument`. The easiest solution is to run as an
+ID inside your range, with a `compose.override.yml` next to `compose.yml` (git ignores it):
 
 ```yaml
 services:
   mts:
     user: "1000:1000"
 ```
-
 
 ## In production
 
