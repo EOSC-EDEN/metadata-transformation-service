@@ -22,8 +22,9 @@
 </main>
 <footer>
   <a href="/docs">API documentation</a> ·
-  <a href="https://eosc-eden.github.io/metadata-transformation-service/">Documentation</a> ·
+  <a href="{{ config.docs_url }}">Documentation</a> ·
   <a href="https://github.com/EOSC-EDEN/metadata-transformation-service">Source code</a>
+  {% if config.footer_text %}<p class="footer-note">{{ config.footer_text }}</p>{% endif %}
 </footer>
 </body>
 </html>

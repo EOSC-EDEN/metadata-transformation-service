@@ -42,7 +42,13 @@ def page(request: Request, service, status_code: int = 200, **context):
     return templates.TemplateResponse(
         request,
         name,
-        {**form_choices(service), "labels": STATUS_LABELS, "values": {}, **context},
+        {
+            **form_choices(service),
+            "labels": STATUS_LABELS,
+            "values": {},
+            "config": service.config,
+            **context,
+        },
         status_code=status_code,
     )
 

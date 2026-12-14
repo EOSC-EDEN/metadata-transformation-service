@@ -11,9 +11,15 @@ the fields of `mts.config.Config`; `Config.from_env()` reads them from the envir
 | `MTS_RESOURCE_PATH` | `resource_path` | `resources` (`/app/resources` in the Docker image) | Directory with the catalog, schemas, crosswalks and converters. A relative path is resolved against the working directory. |
 | `MTS_MAX_METADATA_BYTES` | `max_metadata_bytes` | `1000000` | Largest record, in UTF-8 bytes. See [Set size limits](../how-to/limits.md). |
 | `MTS_MAX_REQUEST_BYTES` | `max_request_bytes` | `2000000` | Largest HTTP request body. See [Set size limits](../how-to/limits.md). |
+| `MTS_DOCS_URL` | `docs_url` | `https://eosc-eden.github.io/metadata-transformation-service/` | Documentation site linked from the web interface's footer; the intro links to `tutorials/web-interface/` on it. Empty means the default. |
+| `MTS_FOOTER_TEXT` | `footer_text` | `This project has received support from the EOSC EU Node` | Line of text in the web interface's footer. Empty hides it. |
 
 The resources are managed by the operator and are not part of the Python package. MTS loads all
 schemas from this directory and downloads nothing at run time.
+
+Docker Compose passes `MTS_DOCS_URL` and `MTS_FOOTER_TEXT` into the container from the shell or from a
+`.env` file next to `compose.yml`. After changing them, run `docker compose up -d` again (not
+`docker compose restart`, which keeps the old values); no rebuild is needed.
 
 ## Build arguments
 

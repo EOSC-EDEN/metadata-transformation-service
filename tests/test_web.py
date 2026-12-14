@@ -9,6 +9,7 @@ from conftest import ROOT
 from fastapi.testclient import TestClient
 
 from mts.api import create_app
+from mts.config import Config
 
 
 def page(response):
@@ -209,9 +210,44 @@ def test_without_the_web_extra_a_large_body_on_root_gets_json(monkeypatch, confi
 
 # Step 7: intro
 
+
 def test_intro_links_to_the_tutorial(client):
     doc = page(client.get("/"))
     links = doc.xpath("//section[contains(@class, 'intro')]//a/@href")
     assert links == [
         "https://eosc-eden.github.io/metadata-transformation-service/tutorials/web-interface/"
     ]
+
+
+# Step 12: footer and documentation URL
+
+
+def test_footer_text_by_default(client):
+    note = page(client.get("/")).xpath("//footer/p[@class='footer-note']/text()")
+    assert note == ["This project has received support from the EOSC EU Node"]
+
+
+def test_empty_footer_text_hides_the_line(config):
+    response = TestClient(create_app(replace(config, footer_text=""))).get("/")
+    assert not page(response).xpath("//footer/p")
+
+
+def test_docs_url_sets_the_footer_and_tutorial_links(config):
+    app = create_app(replace(config, docs_url="https://docs.example.org/mts"))
+    doc = page(TestClient(app).get("/"))
+    assert "https://docs.example.org/mts" in doc.xpath("//footer//a/@href")
+    assert doc.xpath("//section[contains(@class, 'intro')]//a/@href") == [
+        "https://docs.example.org/mts/tutorials/web-interface/"
+    ]
+
+
+def test_footer_settings_from_the_environment(monkeypatch):
+    monkeypatch.setenv("MTS_DOCS_URL", "https://docs.example.org/")
+    monkeypatch.setenv("MTS_FOOTER_TEXT", "")
+    config = Config.from_env()
+    assert (config.docs_url, config.footer_text) == ("https://docs.example.org/", "")
+
+
+def test_empty_docs_url_falls_back_to_the_default(monkeypatch):
+    monkeypatch.setenv("MTS_DOCS_URL", "")
+    assert Config.from_env().docs_url.startswith("https://eosc-eden.github.io/")

@@ -106,6 +106,8 @@ td { border-bottom: 1px solid #f3f4f6; padding: .4rem .5rem; vertical-align: top
 
 footer { text-align: center; padding: 1.5rem; font-size: .85rem; color: #888; }
 footer a { color: #4f6ef7; text-decoration: none; }
+.footer-note { margin-top: .5rem; }
+
 
 .htmx-indicator { display: none; margin-left: 1rem; color: #555; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
