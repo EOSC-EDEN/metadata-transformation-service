@@ -8,3 +8,6 @@ build/
 dist/
 site/
 .vscode/
+
+# Local Docker Compose settings for one host
+compose.override.yml

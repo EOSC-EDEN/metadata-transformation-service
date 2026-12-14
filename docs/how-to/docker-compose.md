@@ -73,6 +73,32 @@ MTS_EXTRAS=server docker compose up --build -d
 Or set `MTS_EXTRAS=server` in a `.env` file next to `compose.yml`. It is a build argument, so rebuild
 after changing it. See [Install with or without the web interface](install.md).
 
+## Run with rootless Podman at SURF
+
+This section is for SURF's own VMs, which run containers with rootless Podman instead of Docker.
+Elsewhere, use Docker Compose as described above and skip it.
+
+`podman compose` runs `compose.yml` through an external compose provider. If that provider is
+`docker-compose`, it needs Podman's API socket for your user:
+
+```bash
+systemctl --user enable --now podman.socket
+MTS_PORT=8000 podman compose up --build -d
+```
+
+### `setgroups: Invalid argument`
+
+The image runs as UID/GID 10001. If your subordinate ID range (`/etc/subuid`) is smaller, the
+container does not start: `crun: setgroups: Invalid argument`. Easiest solution is to run as an ID inside your range with a `compose.override.yml` next to `compose.yml`
+(git ignores it):
+
+```yaml
+services:
+  mts:
+    user: "1000:1000"
+```
+
+
 ## In production
 
 The container runs Uvicorn with two workers as a non-root user. Run it behind a reverse proxy that
