@@ -13,22 +13,21 @@
   </div>
 </section>
 
-<form class="card" method="post" action="/" enctype="multipart/form-data" hx-post="/" hx-target="#result" hx-indicator="#spinner">
+<form class="card" method="post" action="/" enctype="multipart/form-data" hx-post="/" hx-target="#result" hx-indicator="#spinner" hx-disinherit="hx-target hx-indicator">
   <div class="card-body">
     <div class="grid">
       <label>Source schema
-        <select name="source_schema" required>
+        <select name="source_schema" required
+                hx-get="/target-schemas" hx-trigger="change"
+                hx-target="#target-schema" hx-swap="outerHTML"
+                hx-include="#target-schema">
           {% for id in schemas %}
           <option value="{{ id }}" {% if values.source_schema == id %}selected{% endif %}>{{ id }}</option>
           {% endfor %}
         </select>
       </label>
       <label>Target schema
-        <select name="target_schema" required>
-          {% for id in schemas %}
-          <option value="{{ id }}" {% if values.target_schema == id %}selected{% endif %}>{{ id }}</option>
-          {% endfor %}
-        </select>
+        {% include "target-schema.html" %}
       </label>
       <label>Input format
         <select name="input_format">

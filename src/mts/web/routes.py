@@ -24,12 +24,26 @@ STATUS_LABELS = {
 }
 
 
-def form_choices(service: TransformationService) -> dict:
+def target_schemas(catalog, source: str) -> list[str]:
+    """The source itself (converters only) and every schema a crosswalk
+    reaches from it.
+    """
+    reachable = {
+        c.target_schema for c in catalog.crosswalks if c.source_schema == source
+    }
+    return [s for s in sorted(catalog.schemas) if s == source or s in reachable]
+
+
+def form_choices(service: TransformationService, values: dict) -> dict:
     """What the form offers, taken from the catalog."""
-    schemas = service.catalog.schemas
+    schemas = sorted(service.catalog.schemas)
+    source = values.get("source_schema") or schemas[0]
     return {
-        "schemas": sorted(schemas),
-        "formats": sorted({fmt for s in schemas.values() for fmt in s["formats"]}),
+        "schemas": schemas,
+        "target_schemas": target_schemas(service.catalog, source),
+        "formats": sorted(
+            {fmt for s in service.catalog.schemas.values() for fmt in s["formats"]}
+        ),
         "crosswalks": service.catalog.crosswalks,
         "max_metadata_bytes": service.config.max_metadata_bytes,
     }
@@ -39,13 +53,14 @@ def page(request: Request, service, status_code: int = 200, **context):
     """The whole page, or only the result for htmx (which swaps it into #result)."""
 
     name = "result.html" if request.headers.get("HX-Request") else "index.html"
+    values = context.pop("values", {})
     return templates.TemplateResponse(
         request,
         name,
         {
-            **form_choices(service),
+            **form_choices(service, values),
             "labels": STATUS_LABELS,
-            "values": {},
+            "values": values,
             "config": service.config,
             **context,
         },
@@ -56,6 +71,24 @@ def page(request: Request, service, status_code: int = 200, **context):
 @router.get("/")
 def index(request: Request, service: ServiceDep):
     return page(request, service)
+
+
+@router.get("/target-schemas")
+def target_schema_options(
+    request: Request,
+    service: ServiceDep,
+    source_schema: str = "",
+    target_schema: str = "",
+):
+    """The Target schema select for htmx, filtered by the chosen source."""
+    return templates.TemplateResponse(
+        request,
+        "target-schema.html",
+        {
+            "target_schemas": target_schemas(service.catalog, source_schema),
+            "values": {"target_schema": target_schema},
+        },
+    )
 
 
 async def read_record(form, limit: int) -> str:

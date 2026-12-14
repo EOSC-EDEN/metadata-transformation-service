@@ -50,8 +50,11 @@ def test_form_defaults_and_lists(client):
         selected = f"//select[@name='{name}']/option[@selected]/@value"
         assert doc.xpath(selected) == ["xml"]
     catalog = client.app.state.service.catalog
+    sources = doc.xpath("//select[@name='source_schema']/option/@value")
+    assert sources == sorted(catalog.schemas)
+    # The targets are filtered for the first source (step 13).
     targets = doc.xpath("//select[@name='target_schema']/option/@value")
-    assert targets == sorted(catalog.schemas)
+    assert targets == ["datacite-4.1", "oai-dc"]
     crosswalks = doc.xpath("//select[@name='crosswalk_id']/option/@value")
     assert crosswalks == ["", *(c.id for c in catalog.crosswalks)]
 
@@ -251,3 +254,67 @@ def test_footer_settings_from_the_environment(monkeypatch):
 def test_empty_docs_url_falls_back_to_the_default(monkeypatch):
     monkeypatch.setenv("MTS_DOCS_URL", "")
     assert Config.from_env().docs_url.startswith("https://eosc-eden.github.io/")
+
+
+# Step 13: target schemas
+
+
+def options(element, name):
+    return element.xpath(f"//select[@name='{name}']/option/@value")
+
+
+@pytest.mark.parametrize(
+    ("source", "targets"),
+    [
+        ("datacite-4.1", ["datacite-4.1", "oai-dc"]),
+        ("datacite-4.7", ["datacite-4.7", "oai-dc"]),
+        ("oai-dc", ["datacite-4.1", "datacite-4.7", "oai-dc"]),
+    ],
+)
+def test_target_schemas_follow_the_crosswalks(client, source, targets):
+    response = client.get("/target-schemas", params={"source_schema": source})
+    assert response.status_code == 200
+    assert options(page(response), "target_schema") == targets
+
+
+def test_target_schemas_match_the_crosswalks_endpoint(client):
+    pairs = {
+        (c["source_schema"], c["target_schema"])
+        for c in client.get("/api/v1/crosswalks").json()["crosswalks"]
+    }
+    for source in options(page(client.get("/")), "source_schema"):
+        response = client.get("/target-schemas", params={"source_schema": source})
+        for target in options(page(response), "target_schema"):
+            assert target == source or (source, target) in pairs
+
+
+def test_first_render_filters_for_the_first_source(client):
+    doc = page(client.get("/"))
+    assert options(doc, "target_schema") == ["datacite-4.1", "oai-dc"]
+
+
+def test_chosen_target_is_kept_when_still_valid(client):
+    params = {"source_schema": "oai-dc", "target_schema": "datacite-4.7"}
+    doc = page(client.get("/target-schemas", params=params))
+    assert doc.xpath("//option[@selected]/@value") == ["datacite-4.7"]
+
+
+def test_after_a_post_targets_follow_the_posted_source(client):
+    response = client.post(
+        "/", data=form_data(source_schema="oai-dc", target_schema="datacite-4.1")
+    )
+    assert options(page(response), "target_schema") == [
+        "datacite-4.1",
+        "datacite-4.7",
+        "oai-dc",
+    ]
+
+
+def test_source_select_loads_the_targets(client):
+    select = page(client.get("/")).xpath("//select[@name='source_schema']")[0]
+    assert select.get("hx-get") == "/target-schemas"
+    assert select.get("hx-target") == "#target-schema"
+
+
+def test_target_schemas_route_is_not_in_the_openapi(client):
+    assert "/target-schemas" not in client.get("/openapi.json").json()["paths"]
