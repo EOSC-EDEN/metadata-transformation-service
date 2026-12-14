@@ -30,6 +30,18 @@ docker compose down
 Compose checks `/health` every 30 seconds; `docker compose ps` shows the container as `healthy`
 or `unhealthy`.
 
+## Use another port
+
+To publish MTS on another host port, for example when 5000 is taken, set `MTS_PORT`:
+
+```bash
+MTS_PORT=8000 docker compose up -d
+curl http://localhost:8000/health
+```
+
+Or set `MTS_PORT=8000` in a `.env` file next to `compose.yml`. Inside the container MTS still listens
+on 5000. Run `docker compose down` first if MTS is already running on the old port.
+
 ## Change the catalog
 
 `./resources` is mounted read-only into the container, so you can edit the catalog, schemas and

@@ -5,7 +5,7 @@ services:
       args:
         MTS_EXTRAS: ${MTS_EXTRAS:-server,web}
     ports:
-      - "5000:5000"
+      - "${MTS_PORT:-5000}:5000"
     volumes:
       - ./resources:/app/resources:ro
     healthcheck:
