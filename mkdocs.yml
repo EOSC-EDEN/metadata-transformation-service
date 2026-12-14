@@ -60,16 +60,27 @@ validation:
     not_found: warn
     anchors: warn
 
-
 nav:
   - Home: index.md
   - Tutorials:
-      - Web interface: tutorials/web-interface.md
-  - API demos: api-demos.md
-  - Extensions: extensions.md
+      - First transformation with curl: tutorials/first-transformation-curl.md
+      - Transform a record in the web interface: tutorials/web-interface.md
+  - How-to guides:
+      - Run with Docker Compose: how-to/docker-compose.md
+      - Install with or without the web interface: how-to/install.md
+      - Transform between DataCite and Dublin Core: how-to/datacite-dublin-core.md
+      - Add a schema or crosswalk: how-to/add-a-crosswalk.md
+      - Add a converter, format or engine: how-to/extend.md
+      - Use the core from Python: how-to/python.md
+      - Set size limits: how-to/limits.md
   - Reference:
       - REST API: reference/rest-api.md
       - OpenAPI: reference/openapi.md
+      - Configuration: reference/configuration.md
+      - Bundled schemas and crosswalks: reference/catalog.md
+  - Explanation:
+      - Architecture: explanation/architecture.md
+      - Why crosswalks run XML to XML: explanation/xml-crosswalks.md
   - Specification: specification.md
   - Decisions:
       - adr/index.md

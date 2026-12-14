@@ -1,0 +1,68 @@
+# Run with Docker Compose
+
+Run MTS in a single container with Docker Compose. You need Docker with the Compose plugin.
+
+## Start and stop
+
+From the project directory:
+
+```bash
+docker compose up --build -d
+curl http://localhost:5000/health
+docker compose logs -f mts
+```
+
+`/health` answers `{"status":"ok"}` once MTS has started. The service is published on localhost
+port 5000 only:
+
+| Address | What |
+|---|---|
+| <http://localhost:5000/> | The [web interface](../tutorials/web-interface.md) |
+| <http://localhost:5000/docs> | Swagger UI; ReDoc at `/redoc`, the OpenAPI document at `/openapi.json` |
+| <http://localhost:5000/api/v1/> | The [REST API](../reference/rest-api.md) |
+
+Stop the service with:
+
+```bash
+docker compose down
+```
+
+Compose checks `/health` every 30 seconds; `docker compose ps` shows the container as `healthy`
+or `unhealthy`.
+
+## Change the catalog
+
+`./resources` is mounted read-only into the container, so you can edit the catalog, schemas and
+stylesheets without rebuilding. Restart to load them:
+
+```bash
+docker compose restart mts
+```
+
+See [Add a schema or crosswalk](add-a-crosswalk.md).
+
+## Change the code
+
+The Python code and its dependencies are part of the image. Rebuild after changing them:
+
+```bash
+docker compose up --build -d
+```
+
+## Leave out the web interface
+
+The image installs the extras in the build argument `MTS_EXTRAS`, by default `server,web`. For an
+image with only the REST API:
+
+```bash
+MTS_EXTRAS=server docker compose up --build -d
+```
+
+Or set `MTS_EXTRAS=server` in a `.env` file next to `compose.yml`. It is a build argument, so rebuild
+after changing it. See [Install with or without the web interface](install.md).
+
+## In production
+
+The container runs Uvicorn with two workers as a non-root user. Run it behind a reverse proxy that
+terminates HTTPS, and see [Set size limits](limits.md) for the proxy's body limit. All settings are in
+[Configuration](../reference/configuration.md).

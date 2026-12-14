@@ -81,7 +81,8 @@ python -m build
 
 Tests cover actual example outputs, source/target validation, unsupported and
 ambiguous requests, repeated values, language inference, size limits, and both
-API submission methods. `docs/architecture.md` explains the extension points.
+API submission methods. [docs/explanation/architecture.md](docs/explanation/architecture.md)
+explains the extension points.
 `docs/specification.md` contains the supplied requirements.
 
 ## Transform a file
@@ -165,7 +166,7 @@ installing the wheel elsewhere. All schemas are loaded locally, without runtime 
 * DataCite 4.1 XML → a **minimal, Invenio-shaped JSON profile**.
 * DataCite ↔ Dublin Core with XML → JSON, JSON → XML, and JSON → JSON.
 
-See `docs/api-demos.md` for commands and `examples/combinations.json` for all
+See [docs/how-to/datacite-dublin-core.md](docs/how-to/datacite-dublin-core.md) for commands and `examples/combinations.json` for all
 additional examples. Run `python examples/transform.py` to generate all outputs.
 Set `input_format=json` when uploading a JSON record.
 
@@ -251,7 +252,8 @@ own XSLT directly: the bundled DataCite/DC adapters are examples, not a requirem
 For new serialization formats, register a `Format` with a media type and schema
 compiler, and use an engine capable of reading the input. The app factory and
 core service accept `formats=` and `engines=`. Discovery lists configured schema formats, derived crosswalk capabilities, and direct
-converters. Together these describe the available request combinations. See `docs/extensions.md` for examples.
+converters. Together these describe the available request combinations. See
+[docs/how-to/extend.md](docs/how-to/extend.md) for examples.
 
 Adding a format name alone does not provide parsing or conversion. Extensions
 are trusted deployment code/resources; this does not enable remote schema,
