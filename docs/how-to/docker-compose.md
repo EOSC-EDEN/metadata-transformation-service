@@ -98,6 +98,33 @@ services:
     user: "1000:1000"
 ```
 
+## Serve the documentation from MTS
+
+By default the web interface links to the documentation on GitHub Pages, which shows `main`. To serve
+the documentation of the version you run, on the same port as MTS, build it from your checkout:
+
+```bash
+docker run --rm -v "$PWD":/src -w /src python:3.14-slim \
+  sh -c "pip install -q '.[docs]' && mkdocs build"
+```
+
+With Podman, use `podman run`, the image `docker.io/library/python:3.14-slim` and `-v "$PWD":/src:Z`.
+This writes `site/`, which git ignores. Mount it in a `compose.override.yml` and point the links at it:
+
+```yaml
+services:
+  mts:
+    volumes:
+      - ./site:/app/site:ro
+    environment:
+      MTS_DOCS_DIR: /app/site
+      MTS_DOCS_URL: /documentation/
+```
+
+If the override already sets `user` (see above), add these keys under the same `mts:`. Then run
+`docker compose up -d`. The documentation is at `/documentation/`; `/docs` stays the API's Swagger UI.
+Build it again after each update of the checkout.
+
 ## In production
 
 The container runs Uvicorn with two workers as a non-root user. Run it behind a reverse proxy that

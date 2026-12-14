@@ -16,6 +16,7 @@ class Config:
     max_metadata_bytes: int = 1_000_000
     max_request_bytes: int = 2_000_000
     docs_url: str = DEFAULT_DOCS_URL
+    docs_dir: Path | None = None
     footer_text: str = DEFAULT_FOOTER_TEXT
 
     @classmethod
@@ -26,6 +27,7 @@ class Config:
             max_metadata_bytes=int(os.getenv("MTS_MAX_METADATA_BYTES", "1000000")),
             max_request_bytes=int(os.getenv("MTS_MAX_REQUEST_BYTES", "2000000")),
             docs_url=os.getenv("MTS_DOCS_URL") or DEFAULT_DOCS_URL,
+            docs_dir=Path(d) if (d := os.getenv("MTS_DOCS_DIR")) else None,
             footer_text=os.getenv("MTS_FOOTER_TEXT", DEFAULT_FOOTER_TEXT),
         )
 

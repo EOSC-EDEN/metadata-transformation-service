@@ -58,6 +58,14 @@ def create_app(config: Config | None = None, *, formats=None, engines=None) -> F
 
         app.include_router(web.router)
         app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+    if config.docs_dir:
+        # The built MkDocs site; html=True serves index.html and 404.html.
+        app.mount(
+            "/documentation",
+            StaticFiles(directory=config.docs_dir, html=True),
+            name="documentation",
+        )
+
     register_error_handlers(app)
 
     @app.middleware("http")
