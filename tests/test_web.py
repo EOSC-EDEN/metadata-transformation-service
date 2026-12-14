@@ -205,3 +205,13 @@ def test_without_the_web_extra_a_large_body_on_root_gets_json(monkeypatch, confi
     response = TestClient(create_app(small)).post("/", content=b"x" * 11)
     assert response.status_code == 413
     assert response.headers["content-type"] == "application/json"
+
+
+# Step 7: intro
+
+def test_intro_links_to_the_tutorial(client):
+    doc = page(client.get("/"))
+    links = doc.xpath("//section[contains(@class, 'intro')]//a/@href")
+    assert links == [
+        "https://eosc-eden.github.io/metadata-transformation-service/tutorials/web-interface/"
+    ]

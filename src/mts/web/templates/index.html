@@ -1,5 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
+<section class="card intro">
+  <div class="card-body">
+    <p>Transform a metadata record from one schema or serialization format to another. MTS validates
+      the record, transforms it and shows the result with a report of what was kept, changed or
+      left out.</p>
+    <p>A crosswalk maps the record to another schema, such as DataCite to Dublin Core. A converter
+      changes the format, such as XML to JSON. 
+      MTS picks the crosswalk, the converters or both, depending on the schemas and formats you choose.</p>
+    <p>New here? Follow the
+      <a href="https://eosc-eden.github.io/metadata-transformation-service/tutorials/web-interface/">tutorial</a>.</p>
+  </div>
+</section>
+
 <form class="card" method="post" action="/" enctype="multipart/form-data" hx-post="/" hx-target="#result" hx-indicator="#spinner">
   <div class="card-body">
     <div class="grid">
