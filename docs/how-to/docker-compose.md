@@ -12,8 +12,8 @@ curl http://localhost:5000/health
 docker compose logs -f mts
 ```
 
-`/health` answers `{"status":"ok"}` once MTS has started. The service is published on localhost
-port 5000 only:
+`/health` answers `{"status":"ok"}` once MTS has started. The service is published on port 5000
+of all the host's interfaces, so other machines can reach it too unless a firewall blocks the port:
 
 | Address | What |
 |---|---|

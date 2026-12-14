@@ -39,7 +39,7 @@ docker compose down
 ```
 
 The single container runs Uvicorn as a non-root user. The API is published on
-localhost port 5000, with Swagger UI at http://localhost:5000/docs and the web interface at
+port 5000 of all the host's interfaces, with Swagger UI at http://localhost:5000/docs and the web interface at
 http://localhost:5000/. Resources are mounted read-only from `./resources` so you
 can edit the catalog or mappings and run `docker compose restart mts` to reload. Rebuild after changing Python code or dependencies.
 
