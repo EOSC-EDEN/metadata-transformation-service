@@ -1,40 +1,7 @@
-# Extending a deployment
+# Add a converter, format or engine
 
-## New schemas and crosswalks
-
-Add local schemas and catalog entries. Schema IDs are not hardcoded in the core.
-Each schema used by a crosswalk needs an XML validation schema because crosswalks
-follow an XML → XML execution convention. Other representations are optional:
-
-```json
-{
-  "id": "my-record-v1",
-  "version": "1.0",
-  "formats": {
-    "xml": "schemas/my-record.xsd",
-    "json": "schemas/my-record.json"
-  }
-}
-```
-
-Register a mapping with no serialization fields or format names:
-
-```json
-{
-  "id": "my-record-to-dc",
-  "version": "1.0.0",
-  "source_schema": "my-record-v1",
-  "target_schema": "oai-dc",
-  "path": "crosswalks/my-record-to-dc.xsl",
-  "notes": ["Describe mapping coverage and assumptions here."]
-}
-```
-
-Notes are descriptive provenance, not warnings. Use `xsl:message` for issues
-encountered during a particular transformation. The engine is inferred from the
-stylesheet root. Do not add supported format lists to this entry: discovery
-computes them from the available converters and configured representations.
-The same mapping can serve XML and JSON clients without duplicate entries.
+Converters, formats and engines extend what MTS can read and write. To add a schema or a crosswalk
+between schemas, see [Add a schema or crosswalk](add-a-crosswalk.md).
 
 ## Representation converters
 

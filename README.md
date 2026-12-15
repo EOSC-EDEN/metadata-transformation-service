@@ -39,20 +39,34 @@ docker compose down
 ```
 
 The single container runs Uvicorn as a non-root user. The API is published on
-localhost port 5000, with Swagger UI at http://localhost:5000/docs. Resources are mounted read-only from `./resources` so you
-can edit the catalog or mappings and run `docker compose restart mts` to reload. Rebuild after changing Python code or dependencies. 
+port 5000 of all the host's interfaces, with Swagger UI at http://localhost:5000/docs and the web interface at
+http://localhost:5000/. Resources are mounted read-only from `./resources` so you
+can edit the catalog or mappings and run `docker compose restart mts` to reload. Rebuild after changing Python code or dependencies.
+
+The image installs the extras named in the build argument `MTS_EXTRAS`, by default
+`server,web`. For an image with only the REST API, leave out the web interface:
+
+```bash
+MTS_EXTRAS=server docker compose up --build -d
+```
+
+Or set `MTS_EXTRAS=server` in a `.env` file next to `compose.yml`. It is a build argument,
+so rebuild after changing it.
 
 ## Development
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev,server]'
+python -m pip install -e '.[dev,server,web]'
 python examples/transform.py
 uvicorn --factory mts.api:create_app --reload --port 5000
 ```
 
 The development server listens at http://127.0.0.1:5000 (Swagger UI at `/docs`, ReDoc at `/redoc`).
+The web interface is at http://127.0.0.1:5000/ (see the
+[tutorial](https://eosc-eden.github.io/metadata-transformation-service/tutorials/web-interface/)).
+It needs the `web` extra; without it MTS serves only the REST API.
 For deployment, run Uvicorn behind HTTPS. The project is a prototype, not a
 complete implementation of every requirement in the supplied specification.
 
@@ -67,7 +81,8 @@ python -m build
 
 Tests cover actual example outputs, source/target validation, unsupported and
 ambiguous requests, repeated values, language inference, size limits, and both
-API submission methods. `docs/architecture.md` explains the extension points.
+API submission methods. [docs/explanation/architecture.md](docs/explanation/architecture.md)
+explains the extension points.
 `docs/specification.md` contains the supplied requirements.
 
 ## Transform a file
@@ -151,7 +166,7 @@ installing the wheel elsewhere. All schemas are loaded locally, without runtime 
 * DataCite 4.1 XML → a **minimal, Invenio-shaped JSON profile**.
 * DataCite ↔ Dublin Core with XML → JSON, JSON → XML, and JSON → JSON.
 
-See `docs/api-demos.md` for commands and `examples/combinations.json` for all
+See [docs/how-to/datacite-dublin-core.md](docs/how-to/datacite-dublin-core.md) for commands and `examples/combinations.json` for all
 additional examples. Run `python examples/transform.py` to generate all outputs.
 Set `input_format=json` when uploading a JSON record.
 
@@ -237,7 +252,8 @@ own XSLT directly: the bundled DataCite/DC adapters are examples, not a requirem
 For new serialization formats, register a `Format` with a media type and schema
 compiler, and use an engine capable of reading the input. The app factory and
 core service accept `formats=` and `engines=`. Discovery lists configured schema formats, derived crosswalk capabilities, and direct
-converters. Together these describe the available request combinations. See `docs/extensions.md` for examples.
+converters. Together these describe the available request combinations. See
+[docs/how-to/extend.md](docs/how-to/extend.md) for examples.
 
 Adding a format name alone does not provide parsing or conversion. Extensions
 are trusted deployment code/resources; this does not enable remote schema,

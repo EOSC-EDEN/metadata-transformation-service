@@ -13,13 +13,14 @@ dependencies = [
     "jsonschema>=4.23,<5",
     "fastapi>=0.165,<1",
     "python-multipart>=0.0.34,<1",
-
-
 ]
 
 [project.optional-dependencies]
 server = [
     "uvicorn>=0.55,<1", 
+]
+web = [
+    "jinja2>=3.1,<4",
 ]
 dev = [
     "pytest>=8,<10",
@@ -32,11 +33,14 @@ dev = [
 docs = [
     "mkdocs==1.6.1",
     "mkdocs-material==9.8.0",
-    "mkdocs-redoc-tag==0.2.0",
+    "neoteroi-mkdocs==1.2.0",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"mts.web" = ["templates/*", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

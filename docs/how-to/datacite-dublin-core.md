@@ -1,14 +1,15 @@
-# API demos: DataCite ↔ Dublin Core, XML and JSON
+# Transform between DataCite and Dublin Core
 
-From the project root, start `uvicorn --factory mts.api:create_app --port 5000`.
-Run the following commands in a second Bash terminal. Every response contains
-serialized metadata plus the validation and transformation report. Schema IDs
-and JSON profiles remain those documented in the README.
+Transform a record between DataCite 4.1 and Dublin Core (`oai-dc`), in XML or JSON, with the bundled
+crosswalks and converters. Start MTS (see [Run with Docker Compose](docker-compose.md)) and run the
+commands below from the project root. Every response contains the serialized metadata and the
+transformation report. The schemas and JSON profiles are described in
+[Bundled schemas and crosswalks](../reference/catalog.md).
 
 ## datacite-4.1 XML → oai-dc JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=xml \
@@ -22,7 +23,7 @@ Expected output metadata: `examples/outputs/datacite-to-dc-xml-to-json.json`.
 ## datacite-4.1 JSON → oai-dc XML
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=json \
@@ -36,7 +37,7 @@ Expected output metadata: `examples/outputs/datacite-to-dc-json-to-xml.xml`.
 ## datacite-4.1 JSON → oai-dc JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
   -F input_format=json \
@@ -50,7 +51,7 @@ Expected output metadata: `examples/outputs/datacite-to-dc-json-to-json.json`.
 ## oai-dc XML → datacite-4.1 JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
   -F input_format=xml \
@@ -64,7 +65,7 @@ Expected output metadata: `examples/outputs/dc-to-datacite-xml-to-json.json`.
 ## oai-dc JSON → datacite-4.1 XML
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
   -F input_format=json \
@@ -78,7 +79,7 @@ Expected output metadata: `examples/outputs/dc-to-datacite-json-to-xml.xml`.
 ## oai-dc JSON → datacite-4.1 JSON
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
   -F input_format=json \
@@ -93,7 +94,7 @@ Expected output metadata: `examples/outputs/dc-to-datacite-json-to-json.json`.
 ## Conversion without a schema change
 
 ```bash
-curl -s http://127.0.0.1:5000/api/v1/transform/upload \
+curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=oai-dc \
   -F input_format=json \
@@ -109,4 +110,4 @@ its corresponding example inputs for DataCite conversion.
 All cross-schema examples above select one of the same two mappings, regardless
 of input/output formats. You can explicitly add `-F crosswalk_id=datacite-to-dc`
 to every DataCite → DC request (or `dc-to-datacite` in reverse).
-Browse http://127.0.0.1:5000/api/v1/converters to inspect direct conversions.
+Browse http://localhost:5000/api/v1/converters to inspect direct conversions.

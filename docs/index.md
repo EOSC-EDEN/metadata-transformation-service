@@ -25,5 +25,8 @@ The service currently uses locally managed schemas and crosswalks. Integration w
 
 | You want to | Read |
 |---|---|
-| Try the service | [API examples](api-demos.md) |
-| Run it | [Run with Docker Compose](https://github.com/EOSC-EDEN/metadata-transformation-service#run-with-docker-compose) |
+| Try it in the browser | [Transform a record in the web interface](tutorials/web-interface.md) |
+| Try the service | [First transformation with curl](tutorials/first-transformation-curl.md) |
+| Run it | [Run with Docker Compose](how-to/docker-compose.md) |
+| Extend it | [Add a schema or crosswalk](how-to/add-a-crosswalk.md) |
+| Understand it | [Architecture](explanation/architecture.md) |

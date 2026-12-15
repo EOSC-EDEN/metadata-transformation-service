@@ -38,7 +38,7 @@ curl http://localhost:5000/api/v1/transform/upload \
 
 The service also supports serialization conversion without changing the metadata schema by specifying the same source and target schema.
 
-See the [API examples](https://github.com/EOSC-EDEN/metadata-transformation-service/blob/main/docs/api-demos.md) for additional examples.
+See [Transform between DataCite and Dublin Core](../how-to/datacite-dublin-core.md) for more examples.
 
 ## Service information
 
