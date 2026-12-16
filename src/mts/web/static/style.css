@@ -133,8 +133,19 @@ pre.preview {
 }
 
 table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-bottom: .5rem; }
+.table-scroll { overflow-x: auto; }
+
 th { text-align: left; color: #888; font-weight: 600; border-bottom: 1px solid #eef0f4; padding: .4rem .5rem; }
 td { border-bottom: 1px solid #f3f4f6; padding: .4rem .5rem; vertical-align: top; }
+
+/* Field outcomes: the name is always shown as text too, so colour is never the only signal. */
+.field-summary { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 1rem 0; font-size: .9rem; }
+.outcome-mapped { color: #166534; }
+.outcome-normalized, .outcome-flattened { color: #9a3412; }
+.outcome-omitted, .outcome-unsupported { color: #b91c1c; font-weight: 700; }
+.outcome-unchecked { color: #888; font-style: italic; }
+.field-summary small { color: #555; }
+
 
 footer { text-align: center; padding: .75rem 1.5rem; font-size: .85rem; color: #888; }
 footer a { color: #4f6ef7; text-decoration: none; }

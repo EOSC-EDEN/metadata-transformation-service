@@ -361,3 +361,35 @@ def test_paste_field_opens_when_text_was_sent(client):
     response = client.post("/", data=form_data(metadata="<x/>"))
     paste = page(response).xpath("//details[@class='paste']")[0]
     assert paste.get("open") is not None
+
+
+# Layout improvement, step 4: what was not transformed
+
+
+def test_totals_are_shown_above_the_output(client):
+    record = (ROOT / "examples/inputs/datacite-full-4.7.xml").read_text()
+    data = form_data(source_schema="datacite-4.7", metadata=record)
+    doc = page(client.post("/", data=data))
+    totals = doc.xpath("//p[@class='field-summary']")[0]
+    assert totals.xpath("span/text()") == [
+        "27 mapped",
+        "2 normalized",
+        "18 flattened",
+        "66 omitted",
+        "unsupported: not checked yet",
+    ]
+    assert totals.xpath("small/text()") == ["See Report details for more."]
+    assert totals.xpath("following-sibling::div[@class='preview-header']")
+    report = totals.xpath("following-sibling::details[1]")[0]
+    assert report.xpath("summary/text()") == ["Report details"]
+    assert report.get("open") is None
+    assert report.xpath(".//td[@class='outcome-omitted']")
+
+
+def test_no_totals_without_field_mappings(client):
+    record = (ROOT / "examples/inputs/dublincore.xml").read_text()
+    data = form_data(
+        source_schema="oai-dc", target_schema="datacite-4.7", metadata=record
+    )
+    doc = page(client.post("/", data=data))
+    assert not doc.xpath("//p[@class='field-summary']")
