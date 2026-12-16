@@ -66,7 +66,7 @@
         hx-on:dragleave="this.parentElement.classList.remove('dragover')"
         hx-on:drop="this.parentElement.classList.remove('dragover')">
       <span class="dropzone-text">Drag &amp; drop a file here, or <span class="link">browse to upload</span></span>
-      <span class="hint">XML or JSON, at most {{ max_metadata_bytes | filesizeformat }} Nothing is stored.</span>
+      <span class="hint">XML or JSON, at most {{ max_metadata_bytes | filesizeformat }}. Nothing is stored.</span>
       <output></output>
     </label>
 <details class="paste" {% if values.metadata %}open{% endif %}>

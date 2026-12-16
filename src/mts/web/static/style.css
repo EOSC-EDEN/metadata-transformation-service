@@ -144,10 +144,9 @@ footer a { color: #4f6ef7; text-decoration: none; }
 .htmx-indicator { display: none; margin-left: 1rem; color: #555; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
 
-* Phones: one column, a slim header and no footer. */
+/* Phones: one column and a slim header. The footer isn't sticky here: it sits at the end of the page. */
 @media (max-width: 639px) {
   header span { display: none; }
-  footer { display: none; }
 }
 
 /* From tablet width: schema and format choices side by side, footer always in view. */
@@ -167,6 +166,5 @@ footer a { color: #4f6ef7; text-decoration: none; }
 
 /* Wide screens: more room for the preview and report tables, text slightly larger. */
 @media (min-width: 1280px) {
-  /* html { font-size: 106.25%; } */
   main { max-width: 1200px; }
 }
