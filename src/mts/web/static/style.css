@@ -11,22 +11,27 @@ body {
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: #1a1a2e;
   color: #fff;
-  padding: 1.2rem 2rem;
+  padding: clamp(.5rem, 2vw, 1rem) clamp(1rem, 4vw, 2rem);
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: clamp(.5rem, 2vw, 1rem);
 }
-header h1 { font-size: 1.2rem; font-weight: 600; }
-header span { font-size: 0.85rem; opacity: 0.6; }
+
+header svg { height: clamp(1.25rem, 4vw, 1.7rem); width: auto; flex: none; }
+header h1 { font-size: clamp(1rem, 3vw, 1.2rem); font-weight: 600; }
+header span { font-size: .85rem; opacity: .6; }
 
 main {
   flex: 1;
   max-width: 980px;
   width: 100%;
-  margin: 2.5rem auto;
-  padding: 0 1.5rem;
+  margin: clamp(1rem, 4vw, 2rem) auto;
+  padding: 0 clamp(.75rem, 3vw, 1.5rem);
 }
 
 .card {
@@ -44,7 +49,7 @@ main {
   border-bottom: 1px solid #eef0f4;
 }
 .card-header h2 { font-size: 1.05rem; }
-.card-body { padding: 1.25rem; }
+.card-body { padding: clamp(.9rem, 3vw, 1.25rem); }
 
 .intro p + p { margin-top: .5rem; }
 .intro a { color: #4f6ef7; }
@@ -59,7 +64,7 @@ select, textarea, input[type=file] {
 }
 select, textarea { padding: .5rem; border: 1px solid #b0b8cc; border-radius: 8px; background: #fff; }
 textarea { font-family: monospace; font-size: .85rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }
 details { margin-bottom: 1rem; }
 summary { cursor: pointer; color: #4f6ef7; margin-bottom: .75rem; }
 .hint, .meta { color: #555; font-size: .85rem; margin-bottom: 1rem; }
@@ -104,7 +109,7 @@ table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-bottom
 th { text-align: left; color: #888; font-weight: 600; border-bottom: 1px solid #eef0f4; padding: .4rem .5rem; }
 td { border-bottom: 1px solid #f3f4f6; padding: .4rem .5rem; vertical-align: top; }
 
-footer { text-align: center; padding: 1.5rem; font-size: .85rem; color: #888; }
+footer { text-align: center; padding: .75rem 1.5rem; font-size: .85rem; color: #888; }
 footer a { color: #4f6ef7; text-decoration: none; }
 .footer-note { margin-top: .5rem; }
 
@@ -112,7 +117,29 @@ footer a { color: #4f6ef7; text-decoration: none; }
 .htmx-indicator { display: none; margin-left: 1rem; color: #555; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
 
+* Phones: one column, a slim header and no footer. */
+@media (max-width: 639px) {
+  header span { display: none; }
+  footer { display: none; }
+}
+
+/* From tablet width: schema and format choices side by side, footer always in view. */
+@media (min-width: 640px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  footer {
+    position: sticky;
+    bottom: 0;
+    background: #f5f6f8;
+    border-top: 1px solid #e2e5ec;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Wide screens: more room for the preview and report tables, text slightly larger. */
 @media (min-width: 1280px) {
-  html { font-size: 112.5%; }
+  html { font-size: 106.25%; }
   main { max-width: 1200px; }
 }
