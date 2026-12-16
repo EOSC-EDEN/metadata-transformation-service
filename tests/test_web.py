@@ -339,3 +339,25 @@ def test_documentation_without_the_web_extra(monkeypatch, config, docs_site):
 def test_missing_docs_dir_fails_at_startup(config, tmp_path):
     with pytest.raises(RuntimeError):
         create_app(replace(config, docs_dir=tmp_path / "missing"))
+
+
+# Layout improvement, step 2: upload first
+
+
+def test_file_input_is_the_drop_zone(client):
+    doc = page(client.get("/"))
+    upload = doc.xpath("//input[@type='file'][@name='file']")[0]
+    assert upload.xpath("ancestor::label[@class='dropzone']")
+    assert "files[0]" in upload.get("hx-on:change")
+
+
+def test_paste_field_is_folded(client):
+    paste = page(client.get("/")).xpath("//details[@class='paste']")[0]
+    assert paste.get("open") is None
+    assert paste.xpath(".//textarea[@name='metadata']")
+
+
+def test_paste_field_opens_when_text_was_sent(client):
+    response = client.post("/", data=form_data(metadata="<x/>"))
+    paste = page(response).xpath("//details[@class='paste']")[0]
+    assert paste.get("open") is not None

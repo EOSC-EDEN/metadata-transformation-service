@@ -59,13 +59,22 @@
       </label>
     </details>
 
-    <label>Paste a record
-      <textarea name="metadata" rows="10" spellcheck="false">{{ values.metadata }}</textarea>
+    <label class="dropzone">
+      <input type="file" name="file" accept=".xml,.json,application/xml,application/json"
+        hx-on:change="this.parentElement.querySelector('output').textContent = this.files[0]?.name ?? ''"
+        hx-on:dragenter="this.parentElement.classList.add('dragover')"
+        hx-on:dragleave="this.parentElement.classList.remove('dragover')"
+        hx-on:drop="this.parentElement.classList.remove('dragover')">
+      <span class="dropzone-text">Drag &amp; drop a file here, or <span class="link">browse to upload</span></span>
+      <span class="hint">XML or JSON, at most {{ max_metadata_bytes | filesizeformat }} Nothing is stored.</span>
+      <output></output>
     </label>
-    <label>or choose a file
-      <input type="file" name="file" accept=".xml,.json,application/xml,application/json">
-    </label>
-    <p class="hint">At most {{ "{:,}".format(max_metadata_bytes) }} bytes. Nothing is stored.</p>
+<details class="paste" {% if values.metadata %}open{% endif %}>
+  <summary>Or paste a record</summary>
+  <label>Record
+    <textarea name="metadata" rows="8" spellcheck="false">{{ values.metadata }}</textarea>
+  </label>
+    </details>
 
     <button type="submit">Transform</button>
     <span id="spinner" class="htmx-indicator">Transforming…</span>

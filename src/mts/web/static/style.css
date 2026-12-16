@@ -69,6 +69,33 @@ details { margin-bottom: 1rem; }
 summary { cursor: pointer; color: #4f6ef7; margin-bottom: .75rem; }
 .hint, .meta { color: #555; font-size: .85rem; margin-bottom: 1rem; }
 
+/* The file input lies invisibly over the whole box, so the browser handles both a drop and a click. */
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  padding: clamp(1.25rem, 5vw, 2.5rem) 1rem;
+  border: 2px dashed #b0b8cc;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 400;
+}
+.dropzone:hover { border-color: #4f6ef7; background: #f5f7ff; }
+/* While a file is dragged over the box (class set by the input's hx-on attributes). */
+.dropzone.dragover { border-style: solid; border-color: #4f6ef7; background: #e8edff; }
+
+/* The input is transparent, so its own focus ring would be too: draw it on the box. */
+.dropzone:has(input:focus-visible) { outline: 3px solid #4f6ef7; outline-offset: 2px; }
+.dropzone input[type=file] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.dropzone-text { font-size: 1.05rem; }
+.dropzone .link { color: #4f6ef7; font-weight: 600; }
+.dropzone .hint { margin: 0; }
+.dropzone output { font-weight: 600; }
+.dropzone output:empty { display: none; }
+
+
 button, a.button {
   display: inline-block;
   background: #4f6ef7;
@@ -140,6 +167,6 @@ footer a { color: #4f6ef7; text-decoration: none; }
 
 /* Wide screens: more room for the preview and report tables, text slightly larger. */
 @media (min-width: 1280px) {
-  html { font-size: 106.25%; }
+  /* html { font-size: 106.25%; } */
   main { max-width: 1200px; }
 }
