@@ -377,8 +377,8 @@ def test_totals_are_shown_above_the_output(client):
         "18 flattened",
         "66 omitted",
         "unsupported: not checked yet",
+        "– see Report details for each field",
     ]
-    assert totals.xpath("small/text()") == ["See Report details for more."]
     assert totals.xpath("following-sibling::div[@class='preview-header']")
     report = totals.xpath("following-sibling::details[1]")[0]
     assert report.xpath("summary/text()") == ["Report details"]
