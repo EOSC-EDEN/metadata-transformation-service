@@ -9,6 +9,18 @@ from .formats import default_formats
 from .models import TransformationResult
 from .validation import Validator
 
+# How a crosswalk can report a source field, in glossary order (flattened is a kind of
+# normalized). Unsupported fields aren't detected yet, so they're not an outcome here.
+FIELD_OUTCOMES = ("mapped", "normalized", "flattened", "omitted")
+
+
+def field_summary(field_mappings: list[dict]) -> dict[str, int | None]:
+    """Number of source fields per outcome; unsupported is None (not detected yet)."""
+    counts = dict.fromkeys(FIELD_OUTCOMES, 0)
+    for row in field_mappings:
+        counts[row["outcome"]] += 1
+    return {**counts, "unsupported": None}
+
 
 class TransformationService:
     """One schema crosswalk, with at most one conversion on either side."""
@@ -63,8 +75,7 @@ class TransformationService:
                     isinstance(row, dict)
                     and isinstance(row.get("source"), str)
                     and isinstance(row.get("target"), str | type(None))
-                    and row.get("outcome")
-                    in ("mapped", "normalized", "flattened", "omitted")
+                    and row.get("outcome") in FIELD_OUTCOMES
                     and isinstance(row.get("reason"), str)
                     and type(row.get("count")) is int
                     and row["count"] > 0
@@ -192,6 +203,7 @@ class TransformationService:
                 "source_schema": self.catalog.schema_identity(request.source_schema),
                 "target_schema": self.catalog.schema_identity(request.target_schema),
                 "field_mappings": field_mappings,
+                "field_summary": field_summary(field_mappings),
                 "steps": steps,
                 "warnings": warnings,
             },

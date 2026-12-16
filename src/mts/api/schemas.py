@@ -93,6 +93,22 @@ class FieldMapping(BaseModel):
     reason: str = Field(examples=["Copied the field value."])
 
 
+class FieldSummary(BaseModel):
+    """Number of source fields per outcome, counted from field_mappings."""
+
+    mapped: int = Field(examples=[27])
+    normalized: int = Field(examples=[2])
+    flattened: int = Field(examples=[18])
+    omitted: int = Field(examples=[66])
+    unsupported: int | None = Field(
+        description=(
+            "Not implemented yet: always null. MTS doesn't detect source fields "
+            "that a crosswalk doesn't recognise."
+        ),
+        examples=[None],
+    )
+
+
 class OperationRef(BaseModel):
     """A crosswalk or converter that ran, without server paths."""
 
@@ -135,6 +151,9 @@ class TransformationReport(BaseModel):
     target_schema: SchemaIdentity
     field_mappings: list[FieldMapping] = Field(
         description="Per-field outcome of the crosswalk, before output conversion."
+    )
+    field_summary: FieldSummary = Field(
+        description="Number of source fields per outcome in field_mappings."
     )
     steps: list[Step]
     warnings: list[str] = Field(
