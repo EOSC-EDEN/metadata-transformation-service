@@ -24,6 +24,19 @@
     </ul>
     {% endif %}
 
+    {% if report and report.field_mappings %}
+    <p class="field-summary">
+      {% for outcome, count in report.field_summary.items() %}
+      {% if count is none %}
+      <span class="outcome-unchecked">{{ outcome }}: not checked yet</span>
+      {% else %}
+      <span class="outcome-{{ outcome }}">{{ count }} {{ outcome }}</span>
+      {% endif %}
+      {% endfor %}
+      <span class="field-summary-more">– see Report details for each field</span>
+    </p>
+    {% endif %}
+
     {% if result %}
     <div class="preview-header">
       <h3>Output <small>{{ result.media_type }}</small></h3>
@@ -58,15 +71,20 @@
 
       {% if report.field_mappings %}
       <h3>Field mappings</h3>
+      <div class="table-scroll">
+
       <table>
         <tr><th>Source</th><th>Target</th><th>Outcome</th><th>Count</th><th>Reason</th></tr>
         {% for m in report.field_mappings %}
         <tr>
           <td><code>{{ m.source }}</code></td><td><code>{{ m.target or "–" }}</code></td>
-          <td>{{ m.outcome }}</td><td>{{ m.count }}</td><td>{{ m.reason }}</td>
+          <td class="outcome-{{ m.outcome }}">{{ m.outcome }}</td>
+          <td>{{ m.count }}</td>
+          <td>{{ m.reason }}</td>
         </tr>
         {% endfor %}
       </table>
+      </div>
       {% endif %}
 
       <h3>Report as JSON</h3>

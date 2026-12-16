@@ -1,6 +1,11 @@
 """Check that the 4.7 report follows the branches taken for the supplied record."""
 
+from typing import get_args
+
 from conftest import ROOT
+
+from mts.api.schemas import FieldMapping
+from mts.core.transformation import FIELD_OUTCOMES
 
 
 def report(client, filename, output_format="xml", source_schema="datacite-4.7"):
@@ -75,3 +80,21 @@ def test_shared_fields_map_identically_across_versions(client):
     assert (
         results[0]["report"]["field_mappings"] == results[1]["report"]["field_mappings"]
     )
+
+
+def test_summary_counts_the_field_mappings(client):
+    result = report(client, "datacite-full-4.7.xml")
+    assert result["field_summary"] == {
+        "mapped": 27,
+        "normalized": 2,
+        "flattened": 18,
+        "omitted": 66,
+        "unsupported": None,
+    }
+    assert sum(v for v in result["field_summary"].values() if v) == len(
+        result["field_mappings"]
+    )
+
+
+def test_core_outcomes_match_the_api():
+    assert get_args(FieldMapping.model_fields["outcome"].annotation) == FIELD_OUTCOMES
