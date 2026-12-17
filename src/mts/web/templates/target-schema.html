@@ -1,5 +1,0 @@
-<select name="target_schema" id="target-schema" required>
-  {% for id in target_schemas %}
-  <option value="{{ id }}" {% if values.target_schema == id %}selected{% endif %}>{{ id }}</option>
-  {% endfor %}
-</select>

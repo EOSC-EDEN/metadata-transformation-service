@@ -68,6 +68,7 @@ textarea { font-family: monospace; font-size: .85rem; }
 details { margin-bottom: 1rem; }
 summary { cursor: pointer; color: #4f6ef7; margin-bottom: .75rem; }
 .hint, .meta { color: #555; font-size: .85rem; margin-bottom: 1rem; }
+.crosswalk-description { margin-top: -.5rem; }
 
 /* The file input lies invisibly over the whole box, so the browser handles both a drop and a click. */
 .dropzone {

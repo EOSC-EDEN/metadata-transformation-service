@@ -1,0 +1,59 @@
+{# Refetched as a whole whenever one of its selects changes: each choice narrows the next.
+   Options that wouldn't work are shown disabled (grey) with the reason, not left out. #}
+<div id="choices" hx-get="/choices" hx-trigger="change" hx-target="this"
+     hx-swap="outerHTML" hx-include="this">
+  <div class="grid">
+    <label>Source schema
+      <select name="source_schema" id="source_schema" required>
+        {% for id in schemas %}
+        <option value="{{ id }}" {% if chosen.source_schema == id %}selected{% endif %}>{{ id }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Target schema
+      <select name="target_schema" id="target_schema" required>
+        {% for id in schemas %}
+        {% if id in target_schemas %}
+        <option value="{{ id }}" {% if chosen.target_schema == id %}selected{% endif %}>{{ id }}</option>
+        {% else %}
+        <option value="{{ id }}" disabled>{{ id }} (no crosswalk)</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </label>
+    <label>Input format
+      <select name="input_format" id="input_format">
+        {% for fmt in all_formats %}
+        {% if fmt in input_formats %}
+        <option value="{{ fmt }}" {% if chosen.input_format == fmt %}selected{% endif %}>{{ fmt | upper }}</option>
+        {% else %}
+        <option value="{{ fmt }}" disabled>{{ fmt | upper }} (no converter)</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </label>
+    <label>Output format
+      <select name="output_format" id="output_format">
+        {% for fmt in all_formats %}
+        {% if fmt in output_formats %}
+        <option value="{{ fmt }}" {% if chosen.output_format == fmt %}selected{% endif %}>{{ fmt | upper }}</option>
+        {% else %}
+        <option value="{{ fmt }}" disabled>{{ fmt | upper }} (no converter)</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  {% if crosswalks | length > 1 %}
+  <label>Crosswalk
+    <select name="crosswalk_id" id="crosswalk_id">
+      {% for c in crosswalks %}
+      <option value="{{ c.id }}" {% if chosen.crosswalk_id == c.id %}selected{% endif %}>{{ c.id }} {{ c.version }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if crosswalk and crosswalk.description %}
+  <p class="hint crosswalk-description">{{ crosswalk.description }}</p>
+  {% endif %}
+</div>

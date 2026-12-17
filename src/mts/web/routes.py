@@ -24,27 +24,53 @@ STATUS_LABELS = {
 }
 
 
-def target_schemas(catalog, source: str) -> list[str]:
-    """The source itself (converters only) and every schema a crosswalk
-    reaches from it.
-    """
-    reachable = {
-        c.target_schema for c in catalog.crosswalks if c.source_schema == source
-    }
-    return [s for s in sorted(catalog.schemas) if s == source or s in reachable]
+def pick(value, options, default=None):
+    """The value if it's still offered, else the default if offered, else the first."""
+    for candidate in (value, default):
+        if candidate in options:
+            return candidate
+    return options[0] if options else ""
 
 
 def form_choices(service: TransformationService, values: dict) -> dict:
-    """What the form offers, taken from the catalog."""
-    schemas = sorted(service.catalog.schemas)
-    source = values.get("source_schema") or schemas[0]
+    """What the form offers for the chosen values, taken from the catalog.
+
+    Each choice narrows the next: source → target → crosswalk → input → output.
+    A value that is no longer offered falls back to XML or the first option.
+    """
+    catalog = service.catalog
+    schemas = sorted(catalog.schemas)
+    source = pick(values.get("source_schema"), schemas)
+    target_schemas = catalog.target_schemas(source)
+    target = pick(values.get("target_schema"), target_schemas)
+    crosswalks = catalog.crosswalks_between(source, target)
+    crosswalk = next(
+        (c for c in crosswalks if c.id == values.get("crosswalk_id")),
+        crosswalks[0] if crosswalks else None,
+    )
+    # Only a real choice is sent; with one crosswalk MTS picks it by itself.
+    crosswalk_id = crosswalk.id if len(crosswalks) > 1 else None
+    input_formats = catalog.input_formats(source, target, crosswalk_id)
+    input_format = pick(values.get("input_format"), input_formats, "xml")
+    output_formats = catalog.output_formats(source, target, input_format, crosswalk_id)
     return {
         "schemas": schemas,
-        "target_schemas": target_schemas(service.catalog, source),
-        "formats": sorted(
-            {fmt for s in service.catalog.schemas.values() for fmt in s["formats"]}
+        # Every format of every schema: the ones that don't work are shown disabled.
+        "all_formats": sorted(
+            {fmt for schema in catalog.schemas.values() for fmt in schema["formats"]}
         ),
-        "crosswalks": service.catalog.crosswalks,
+        "target_schemas": target_schemas,
+        "crosswalks": crosswalks,
+        "crosswalk": crosswalk,
+        "input_formats": input_formats,
+        "output_formats": output_formats,
+        "chosen": {
+            "source_schema": source,
+            "target_schema": target,
+            "crosswalk_id": crosswalk_id,
+            "input_format": input_format,
+            "output_format": pick(values.get("output_format"), output_formats, "xml"),
+        },
         "max_metadata_bytes": service.config.max_metadata_bytes,
     }
 
@@ -73,21 +99,11 @@ def index(request: Request, service: ServiceDep):
     return page(request, service)
 
 
-@router.get("/target-schemas")
-def target_schema_options(
-    request: Request,
-    service: ServiceDep,
-    source_schema: str = "",
-    target_schema: str = "",
-):
-    """The Target schema select for htmx, filtered by the chosen source."""
+@router.get("/choices")
+def choices(request: Request, service: ServiceDep):
+    """The schema, format and crosswalk choices for htmx, after one of them changed."""
     return templates.TemplateResponse(
-        request,
-        "target-schema.html",
-        {
-            "target_schemas": target_schemas(service.catalog, source_schema),
-            "values": {"target_schema": target_schema},
-        },
+        request, "choices.html", form_choices(service, dict(request.query_params))
     )
 
 

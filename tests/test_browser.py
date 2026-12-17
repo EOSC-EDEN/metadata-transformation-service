@@ -8,10 +8,13 @@ Watch the tests with ``--headed --slowmo 300`` (needs full Chromium).
 import socket
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 
 pytest.importorskip("pytest_playwright")
+from playwright.sync_api import expect  # noqa: E402
+
 uvicorn = pytest.importorskip("uvicorn")
 
 from conftest import ROOT  # noqa: E402
@@ -24,15 +27,18 @@ HEIGHT = 800
 
 
 @pytest.fixture(scope="session")
-def live_server():
+def live_app():
+    """The app the server runs; tests can change its catalog while it runs."""
+    return create_app(Config(resource_path=ROOT / "resources"))
+
+
+@pytest.fixture(scope="session")
+def live_server(live_app):
     """A real MTS server on a free local port, for the whole test session."""
-    config = Config(resource_path=ROOT / "resources")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    server = uvicorn.Server(
-        uvicorn.Config(create_app(config), port=port, log_level="warning")
-    )
+    server = uvicorn.Server(uvicorn.Config(live_app, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     while not server.started:
@@ -55,6 +61,17 @@ def open_at(page, width):
     return page
 
 
+def choose(page, selector, value):
+    """Change a select in #choices and wait until htmx has swapped and settled.
+
+    htmx only activates the new block once it has settled (about 20 ms after the
+    swap); a change before that goes unnoticed. A person is never that fast.
+    """
+    with page.expect_response("**/choices?*"):
+        page.select_option(selector, value)
+    page.wait_for_selector("#choices:not(.htmx-added):not(.htmx-settling)")
+
+
 def no_sideways_scroll(page):
     return page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
@@ -62,12 +79,8 @@ def no_sideways_scroll(page):
 
 
 def transform_full_datacite(page):
-    page.select_option("select[name=source_schema]", "datacite-4.7")
-    # htmx swaps in the target list for the new source; only that list has datacite-4.7.
-    page.wait_for_selector(
-        "#target-schema option[value='datacite-4.7']", state="attached"
-    )
-    page.select_option("select[name=target_schema]", "oai-dc")
+    choose(page, "#source_schema", "datacite-4.7")
+    choose(page, "#target_schema", "oai-dc")
     page.set_input_files(
         "input[name=file]", ROOT / "examples/inputs/datacite-full-4.7.xml"
     )
@@ -124,3 +137,67 @@ def test_totals_are_above_the_output(page):
     totals = page.locator(".field-summary").bounding_box()
     output = page.locator(".preview-header").bounding_box()
     assert totals["y"] < output["y"]
+
+
+@pytest.fixture
+def no_dc_converters(live_app):
+    """oai-dc without its converters: it can then only be used as XML."""
+    catalog = live_app.state.service.catalog
+    converters = catalog.converters
+    catalog.converters = [c for c in converters if c.schema != "oai-dc"]
+    yield
+    catalog.converters = converters
+
+
+def test_formats_follow_the_chosen_schemas(page, no_dc_converters):
+    open_at(page, DESKTOP)
+    inputs = page.locator("select[name=input_format] option:not([disabled])")
+    expect(inputs).to_have_text(["JSON", "XML"])  # datacite-4.1 → datacite-4.1
+    # With the keyboard, as a user would: End selects the last source, oai-dc.
+    page.focus("#source_schema")
+    with page.expect_response("**/choices?*"):
+        page.keyboard.press("End")
+    expect(inputs).to_have_text(["XML"])
+    expect(page.locator("select[name=input_format] option[disabled]")).to_have_text(
+        ["JSON (no converter)"]
+    )
+    # htmx keeps the focus on the changed select across the swap (it has an id).
+    assert page.evaluate("document.activeElement.id") == "source_schema"
+
+
+@pytest.fixture
+def two_crosswalks(live_app):
+    """A second datacite-4.7 → oai-dc crosswalk, as an instance owner could add."""
+    service = live_app.state.service
+    (first,) = service.catalog.crosswalks_between("datacite-4.7", "oai-dc")
+    second = replace(first, id="datacite-4.7-to-dc-short", description="Short one.")
+    service.catalog.crosswalks.append(second)
+    # The service maps each operation to its engine at startup; do it for this one.
+    service.operation_engines[second.id] = service.operation_engines[first.id]
+    yield first, second
+    service.catalog.crosswalks.remove(second)
+    del service.operation_engines[second.id]
+
+
+def test_a_second_crosswalk_gives_a_choice(page, two_crosswalks):
+    first, second = two_crosswalks
+    open_at(page, DESKTOP)
+    expect(page.locator("#crosswalk_id")).to_have_count(0)
+    choose(page, "#source_schema", "datacite-4.7")
+    choose(page, "#target_schema", "oai-dc")
+    # The choice appears, with the first crosswalk and its description.
+    crosswalk = page.locator("#crosswalk_id")
+    expect(crosswalk.locator("option")).to_have_text(
+        [f"{first.id} {first.version}", f"{second.id} {second.version}"]
+    )
+    description = page.locator(".crosswalk-description")
+    expect(description).to_have_text(first.description)
+    # Choosing the second one changes the description and the crosswalk that runs.
+    choose(page, "#crosswalk_id", second.id)
+    expect(description).to_have_text("Short one.")
+    page.set_input_files(
+        "input[name=file]", ROOT / "examples/inputs/datacite-full-4.7.xml"
+    )
+    page.click("button[type=submit]")
+    expect(page.locator(".field-summary")).to_be_visible()
+    expect(page.locator("#result table").first).to_contain_text(second.id)
