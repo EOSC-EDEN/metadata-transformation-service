@@ -13,59 +13,28 @@
   </div>
 </section>
 
+{% include "service-info.html" %}
+
 <form class="card" method="post" action="/" enctype="multipart/form-data" hx-post="/" hx-target="#result" hx-indicator="#spinner" hx-disinherit="hx-target hx-indicator">
   <div class="card-body">
-    <div class="grid">
-      <label>Source schema
-        <select name="source_schema" required
-                hx-get="/target-schemas" hx-trigger="change"
-                hx-target="#target-schema" hx-swap="outerHTML"
-                hx-include="#target-schema">
-          {% for id in schemas %}
-          <option value="{{ id }}" {% if values.source_schema == id %}selected{% endif %}>{{ id }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Target schema
-        {% include "target-schema.html" %}
-      </label>
-      <label>Input format
-        <select name="input_format">
-          {% for fmt in formats %}
-          <option value="{{ fmt }}" {% if values.get('input_format', 'xml') == fmt %}selected{% endif %}>{{ fmt | upper }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Output format
-        <select name="output_format">
-          {% for fmt in formats %}
-          <option value="{{ fmt }}" {% if values.get('output_format', 'xml') == fmt %}selected{% endif %}>{{ fmt | upper }}</option>
-          {% endfor %}
-        </select>
-      </label>
-    </div>
+    {% include "choices.html" %}
 
-    <details {% if values.crosswalk_id %}open{% endif %}>
-      <summary>Advanced</summary>
-      <label>Crosswalk
-        <select name="crosswalk_id">
-          <option value="">Automatic</option>
-          {% for c in crosswalks %}
-          <option value="{{ c.id }}" {% if values.crosswalk_id == c.id %}selected{% endif %}>
-            {{ c.id }} {{ c.version }} ({{ c.source_schema }} → {{ c.target_schema }})
-          </option>
-          {% endfor %}
-        </select>
-      </label>
+    <label class="dropzone">
+      <input type="file" name="file" accept=".xml,.json,application/xml,application/json"
+        hx-on:change="this.parentElement.querySelector('output').textContent = this.files[0]?.name ?? ''"
+        hx-on:dragenter="this.parentElement.classList.add('dragover')"
+        hx-on:dragleave="this.parentElement.classList.remove('dragover')"
+        hx-on:drop="this.parentElement.classList.remove('dragover')">
+      <span class="dropzone-text">Drag &amp; drop a file here, or <span class="link">browse to upload</span></span>
+      <span class="hint">XML or JSON, at most {{ max_metadata_bytes | filesizeformat }}. Nothing is stored.</span>
+      <output></output>
+    </label>
+<details class="paste" {% if values.metadata %}open{% endif %}>
+  <summary>Or paste a record</summary>
+  <label>Record
+    <textarea name="metadata" rows="8" spellcheck="false">{{ values.metadata }}</textarea>
+  </label>
     </details>
-
-    <label>Paste a record
-      <textarea name="metadata" rows="10" spellcheck="false">{{ values.metadata }}</textarea>
-    </label>
-    <label>or choose a file
-      <input type="file" name="file" accept=".xml,.json,application/xml,application/json">
-    </label>
-    <p class="hint">At most {{ "{:,}".format(max_metadata_bytes) }} bytes. Nothing is stored.</p>
 
     <button type="submit">Transform</button>
     <span id="spinner" class="htmx-indicator">Transforming…</span>

@@ -143,3 +143,10 @@ def test_multipart_on_json_operation(client, metadata):
         files={"file": ("record.xml", metadata.encode())},
     )
     assert response.status_code == 400
+
+
+def test_capabilities_list_input_methods_and_schemas(client):
+    info = client.get("/api/v1/capabilities").json()
+    assert info["input_methods"] == ["text", "upload"]
+    assert info["schemas"] == client.get("/api/v1/schemas").json()["schemas"]
+    assert info["max_metadata_bytes"] == 1_000_000

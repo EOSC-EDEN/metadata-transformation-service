@@ -39,7 +39,6 @@ def test_form_offers_the_catalog(client):
     doc = page(response)
     schemas = doc.xpath("//select[@name='source_schema']/option/@value")
     assert {"datacite-4.1", "oai-dc"} <= set(schemas)
-    assert doc.xpath("//select[@name='crosswalk_id']/option[1]/@value") == [""]
     assert doc.xpath("//form/@enctype") == ["multipart/form-data"]
     assert doc.xpath("//textarea[@name='metadata']")
     assert doc.xpath("//input[@type='file'][@name='file']")
@@ -54,10 +53,10 @@ def test_form_defaults_and_lists(client):
     sources = doc.xpath("//select[@name='source_schema']/option/@value")
     assert sources == sorted(catalog.schemas)
     # The targets are filtered for the first source (step 13).
-    targets = doc.xpath("//select[@name='target_schema']/option/@value")
+    targets = doc.xpath("//select[@name='target_schema']/option[not(@disabled)]/@value")
     assert targets == ["datacite-4.1", "oai-dc"]
-    crosswalks = doc.xpath("//select[@name='crosswalk_id']/option/@value")
-    assert crosswalks == ["", *(c.id for c in catalog.crosswalks)]
+    # One crosswalk per pair in the shipped catalog: no crosswalk choice.
+    assert not doc.xpath("//select[@name='crosswalk_id']")
 
 
 def test_every_field_has_a_label(client):
@@ -81,7 +80,7 @@ def test_static_files_are_served(client):
 def test_pages_are_not_in_the_openapi(client):
     paths = client.get("/openapi.json").json()["paths"]
     assert "/" not in paths
-    assert "/target-schemas" not in paths
+    assert "/choices" not in paths
 
 
 # Step 2: transform
@@ -266,7 +265,23 @@ def test_web_settings_from_the_environment(monkeypatch):
 
 
 def options(element, name):
-    return element.xpath(f"//select[@name='{name}']/option/@value")
+    """The options that can be chosen (not the disabled ones)."""
+    return element.xpath(f"//select[@name='{name}']/option[not(@disabled)]/@value")
+
+
+def disabled(element, name):
+    """The options shown greyed out, with their labels."""
+    return element.xpath(f"//select[@name='{name}']/option[@disabled]/text()")
+
+
+def choices(client, **params):
+    response = client.get("/choices", params=params)
+    assert response.status_code == 200
+    return page(response)
+
+
+def selected(element, name):
+    return element.xpath(f"//select[@name='{name}']/option[@selected]/@value")
 
 
 def test_target_schemas_are_the_source_and_its_crosswalk_targets(client):
@@ -275,16 +290,14 @@ def test_target_schemas_are_the_source_and_its_crosswalk_targets(client):
         for c in client.get("/api/v1/crosswalks").json()["crosswalks"]
     }
     for source in options(page(client.get("/")), "source_schema"):
-        response = client.get("/target-schemas", params={"source_schema": source})
-        assert response.status_code == 200
+        doc = choices(client, source_schema=source)
         expected = {source} | {t for s, t in pairs if s == source}
-        assert options(page(response), "target_schema") == sorted(expected)
+        assert options(doc, "target_schema") == sorted(expected)
 
 
 def test_chosen_target_is_kept_when_still_valid(client):
-    params = {"source_schema": "oai-dc", "target_schema": "datacite-4.7"}
-    doc = page(client.get("/target-schemas", params=params))
-    assert doc.xpath("//option[@selected]/@value") == ["datacite-4.7"]
+    doc = choices(client, source_schema="oai-dc", target_schema="datacite-4.7")
+    assert selected(doc, "target_schema") == ["datacite-4.7"]
 
 
 def test_after_a_post_targets_follow_the_posted_source(client):
@@ -298,10 +311,14 @@ def test_after_a_post_targets_follow_the_posted_source(client):
     ]
 
 
-def test_source_select_loads_the_targets(client):
-    select = page(client.get("/")).xpath("//select[@name='source_schema']")[0]
-    assert select.get("hx-get") == "/target-schemas"
-    assert select.get("hx-target") == "#target-schema"
+def test_choices_reload_as_one_block(client):
+    block = page(client.get("/")).xpath("//div[@id='choices']")[0]
+    assert block.get("hx-get") == "/choices"
+    assert block.get("hx-trigger") == "change"
+    assert block.get("hx-swap") == "outerHTML"
+    for name in ("source_schema", "target_schema", "input_format", "output_format"):
+        # An id per select lets htmx keep the keyboard focus across the swap.
+        assert block.xpath(f".//select[@name='{name}']/@id") == [name]
 
 
 # Step 14: serve the built documentation
@@ -339,3 +356,185 @@ def test_documentation_without_the_web_extra(monkeypatch, config, docs_site):
 def test_missing_docs_dir_fails_at_startup(config, tmp_path):
     with pytest.raises(RuntimeError):
         create_app(replace(config, docs_dir=tmp_path / "missing"))
+
+
+# Layout improvement, step 2: upload first
+
+
+def test_file_input_is_the_drop_zone(client):
+    doc = page(client.get("/"))
+    upload = doc.xpath("//input[@type='file'][@name='file']")[0]
+    assert upload.xpath("ancestor::label[@class='dropzone']")
+    assert "files[0]" in upload.get("hx-on:change")
+
+
+def test_paste_field_is_folded(client):
+    paste = page(client.get("/")).xpath("//details[@class='paste']")[0]
+    assert paste.get("open") is None
+    assert paste.xpath(".//textarea[@name='metadata']")
+
+
+def test_paste_field_opens_when_text_was_sent(client):
+    response = client.post("/", data=form_data(metadata="<x/>"))
+    paste = page(response).xpath("//details[@class='paste']")[0]
+    assert paste.get("open") is not None
+
+
+# Layout improvement, step 4: what was not transformed
+
+
+def test_totals_are_shown_above_the_output(client):
+    record = (ROOT / "examples/inputs/datacite-full-4.7.xml").read_text()
+    data = form_data(source_schema="datacite-4.7", metadata=record)
+    doc = page(client.post("/", data=data))
+    totals = doc.xpath("//p[@class='field-summary']")[0]
+    assert [" ".join(s.text_content().split()) for s in totals.xpath("span")] == [
+        "27 mapped",
+        "2 normalized",
+        "18 flattened",
+        "66 omitted",
+        "unsupported: not checked yet",
+        "– see Report details for each field",
+    ]
+    # The hint links to the field mappings inside the closed report.
+    assert totals.xpath("span/a/@href") == ["#field-mappings"]
+    assert doc.xpath("//details//h3[@id='field-mappings']")
+    assert totals.xpath("following-sibling::div[@class='preview-header']")
+    # The report is its own card after the result, closed by default.
+    report = doc.xpath("//details[contains(@class, 'report-details')]")[0]
+    assert report.xpath("summary/text()") == ["Report details"]
+    assert report.get("open") is None
+    assert report.xpath(".//td[@class='outcome-omitted']")
+
+
+def test_no_totals_without_field_mappings(client):
+    record = (ROOT / "examples/inputs/dublincore.xml").read_text()
+    data = form_data(
+        source_schema="oai-dc", target_schema="datacite-4.7", metadata=record
+    )
+    doc = page(client.post("/", data=data))
+    assert not doc.xpath("//p[@class='field-summary']")
+
+
+# Selection, step 2: only formats and crosswalks that work
+
+
+def test_formats_follow_the_catalog(client):
+    catalog = client.app.state.service.catalog
+    for source in catalog.schemas:
+        for target in catalog.target_schemas(source):
+            doc = choices(client, source_schema=source, target_schema=target)
+            assert options(doc, "input_format") == catalog.input_formats(source, target)
+            input_format = selected(doc, "input_format")[0]
+            assert options(doc, "output_format") == catalog.output_formats(
+                source, target, input_format
+            )
+
+
+def test_a_format_without_converter_is_not_offered(client):
+    catalog = client.app.state.service.catalog
+    catalog.converters = [c for c in catalog.converters if c.schema != "oai-dc"]
+    doc = choices(
+        client,
+        source_schema="oai-dc",
+        target_schema="datacite-4.1",
+        input_format="json",
+    )
+    assert options(doc, "input_format") == ["xml"]
+    assert selected(doc, "input_format") == ["xml"]
+
+
+def test_same_schema_output_follows_the_input(client):
+    doc = choices(
+        client,
+        source_schema="oai-dc",
+        target_schema="oai-dc",
+        input_format="json",
+        output_format="json",
+    )
+    assert options(doc, "output_format") == ["json", "xml"]
+    assert selected(doc, "output_format") == ["json"]
+
+
+def test_no_advanced_section(client):
+    doc = page(client.get("/"))
+    assert not doc.xpath("//summary[text()='Advanced']")
+
+
+def test_the_crosswalk_description_is_shown(client):
+    catalog = client.app.state.service.catalog
+    (crosswalk,) = catalog.crosswalks_between("datacite-4.7", "oai-dc")
+    doc = choices(client, source_schema="datacite-4.7", target_schema="oai-dc")
+    text = doc.xpath("string(//p[@class='hint crosswalk-description'])")
+    assert text == crosswalk.description
+    assert not doc.xpath("//select[@name='crosswalk_id']")
+
+
+def test_same_schema_has_no_description(client):
+    doc = choices(client, source_schema="oai-dc", target_schema="oai-dc")
+    assert not doc.xpath("//p[contains(@class, 'crosswalk-description')]")
+
+
+def test_unreachable_targets_are_greyed_out(client):
+    catalog = client.app.state.service.catalog
+    for source in catalog.schemas:
+        doc = choices(client, source_schema=source)
+        unreachable = sorted(set(catalog.schemas) - set(catalog.target_schemas(source)))
+        assert disabled(doc, "target_schema") == [
+            f"{s} (no crosswalk)" for s in unreachable
+        ]
+        assert selected(doc, "target_schema")[0] not in unreachable
+
+
+def test_formats_without_a_converter_are_greyed_out(client):
+    catalog = client.app.state.service.catalog
+    catalog.converters = [c for c in catalog.converters if c.schema != "oai-dc"]
+    doc = choices(
+        client,
+        source_schema="oai-dc",
+        target_schema="datacite-4.1",
+        input_format="json",
+    )
+    assert disabled(doc, "input_format") == ["JSON (no converter)"]
+    assert selected(doc, "input_format") == ["xml"]
+
+
+@pytest.fixture
+def two_crosswalks(client):
+    """A second datacite-4.7 → oai-dc crosswalk, as an instance owner could add."""
+    catalog = client.app.state.service.catalog
+    (first,) = catalog.crosswalks_between("datacite-4.7", "oai-dc")
+    second = replace(first, id="datacite-4.7-to-dc-short", description="Short one.")
+    catalog.crosswalks.append(second)
+    yield first, second
+    catalog.crosswalks.remove(second)
+
+
+def test_several_crosswalks_give_a_choice(client, two_crosswalks):
+    first, second = two_crosswalks
+    params = {"source_schema": "datacite-4.7", "target_schema": "oai-dc"}
+    doc = choices(client, **params)
+    assert options(doc, "crosswalk_id") == [first.id, second.id]
+    assert selected(doc, "crosswalk_id") == [first.id]
+    doc = choices(client, **params, crosswalk_id=second.id)
+    assert selected(doc, "crosswalk_id") == [second.id]
+    text = doc.xpath("string(//p[@class='hint crosswalk-description'])")
+    assert text == "Short one."
+
+
+# Selection, step 4: service info
+
+
+def test_service_info_is_folded_and_shows_the_capabilities(client):
+    doc = page(client.get("/"))
+    info = doc.xpath("//details[contains(@class, 'service-info')]")[0]
+    assert info.get("open") is None
+    limits = " ".join(info.xpath("string(.//p[@class='limits'])").split())
+    assert limits == (
+        "Max record size 1.0 MB Max request size 2.0 MB Input pasted text, file upload"
+    )
+    catalog = client.app.state.service.catalog
+    assert info.xpath(".//span[@class='schema-id']/text()") == list(catalog.schemas)
+    with_badge = ".//li[.//span[@class='tag-default']]"
+    defaults = info.xpath(f"{with_badge}/span[@class='schema-id']/text()")
+    assert defaults == [s for s, v in catalog.schemas.items() if v["is_default"]]

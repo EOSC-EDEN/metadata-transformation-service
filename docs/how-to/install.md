@@ -9,6 +9,7 @@ always installed; the extras add a server, the web interface and tools.
 | `server` | Uvicorn | Running the service |
 | `web` | Jinja2: the web interface at `/` | Demos and testing; installed in the Docker image by default |
 | `dev` | pytest, Ruff, build and the test tools | Development |
+| `dev-ui` | pytest-playwright, for the optional [browser tests](browser-tests.md) of the web interface | Trying out layout changes; probably more than most changes need |
 | `docs` | MkDocs with Material | Building this documentation |
 
 Without `web`, `/` answers 404 and the REST API is unchanged.

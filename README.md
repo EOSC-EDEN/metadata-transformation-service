@@ -85,6 +85,11 @@ API submission methods. [docs/explanation/architecture.md](docs/explanation/arch
 explains the extension points.
 `docs/specification.md` contains the supplied requirements.
 
+`tests/test_browser.py` checks the web interface in a headless browser. It's optional and probably
+more than most changes need: it's skipped unless you install the `dev-ui` extra and a browser. See
+[Test the web interface in a browser](docs/how-to/browser-tests.md) for installing, watching the tests
+in a window and replaying them in Playwright's trace viewer.
+
 ## Transform a file
 
 ```bash

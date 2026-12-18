@@ -3,6 +3,7 @@
 import pytest
 from conftest import ROOT
 
+from mts.core.exceptions import TransformationError
 from mts.core.models import TransformationRequest
 
 
@@ -97,3 +98,71 @@ def test_every_advertised_pair(client, inf, out):
             },
         )
         assert response.status_code == 200, response.json()
+
+
+def resolvable(catalog, source, target, input_format, output_format, crosswalk_id):
+    """Whether the engine can plan this transformation (without running it)."""
+    request = TransformationRequest(
+        "<x/>", source, target, input_format, output_format, crosswalk_id
+    )
+    try:
+        catalog.validate_request(request)
+        if source == target and crosswalk_id is None:
+            catalog.converter(source, input_format, output_format)
+        else:
+            crosswalk = catalog.select(request)
+            catalog.converter(source, input_format, crosswalk.input_format)
+            catalog.converter(target, crosswalk.output_format, output_format)
+    except TransformationError:
+        return False
+    return True
+
+
+def test_offered_formats_are_exactly_the_ones_that_work(service):
+    catalog = service.catalog
+    formats = sorted({f for s in catalog.schemas.values() for f in s["formats"]})
+    for source in catalog.schemas:
+        for target in catalog.target_schemas(source):
+            crosswalks = catalog.crosswalks_between(source, target)
+            ids = [c.id for c in crosswalks] if len(crosswalks) > 1 else [None]
+            for crosswalk_id in ids:
+                inputs = catalog.input_formats(source, target, crosswalk_id)
+                for input_format in formats:
+                    outputs = catalog.output_formats(
+                        source, target, input_format, crosswalk_id
+                    )
+                    for output_format in formats:
+                        offered = input_format in inputs and output_format in outputs
+                        works = resolvable(
+                            catalog,
+                            source,
+                            target,
+                            input_format,
+                            output_format,
+                            crosswalk_id,
+                        )
+                        assert offered == works, (
+                            source,
+                            target,
+                            input_format,
+                            output_format,
+                        )
+
+
+def test_a_format_without_converter_is_not_offered(service):
+    # Without its converters oai-dc can only take part as XML, in and out, even
+    # though the schema also has a JSON form. Independent of which schemas ship
+    # with JSON converters (today datacite-4.7 has none).
+    catalog = service.catalog
+    catalog.converters = [c for c in catalog.converters if c.schema != "oai-dc"]
+    assert catalog.input_formats("oai-dc", "datacite-4.1") == ["xml"]
+    assert catalog.output_formats("datacite-4.1", "oai-dc", "xml") == ["xml"]
+    assert catalog.output_formats("oai-dc", "oai-dc", "xml") == ["xml"]
+
+
+def test_same_schema_outputs_follow_the_input(service):
+    catalog = service.catalog
+    assert catalog.input_formats("oai-dc", "oai-dc") == ["json", "xml"]
+    assert catalog.output_formats("oai-dc", "oai-dc", "xml") == ["json", "xml"]
+    service.catalog.converters = []
+    assert catalog.output_formats("oai-dc", "oai-dc", "xml") == ["xml"]
