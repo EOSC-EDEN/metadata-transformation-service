@@ -388,7 +388,7 @@ def test_totals_are_shown_above_the_output(client):
     data = form_data(source_schema="datacite-4.7", metadata=record)
     doc = page(client.post("/", data=data))
     totals = doc.xpath("//p[@class='field-summary']")[0]
-    assert totals.xpath("span/text()") == [
+    assert [" ".join(s.text_content().split()) for s in totals.xpath("span")] == [
         "27 mapped",
         "2 normalized",
         "18 flattened",
@@ -396,8 +396,12 @@ def test_totals_are_shown_above_the_output(client):
         "unsupported: not checked yet",
         "– see Report details for each field",
     ]
+    # The hint links to the field mappings inside the closed report.
+    assert totals.xpath("span/a/@href") == ["#field-mappings"]
+    assert doc.xpath("//details//h3[@id='field-mappings']")
     assert totals.xpath("following-sibling::div[@class='preview-header']")
-    report = totals.xpath("following-sibling::details[1]")[0]
+    # The report is its own card after the result, closed by default.
+    report = doc.xpath("//details[contains(@class, 'report-details')]")[0]
     assert report.xpath("summary/text()") == ["Report details"]
     assert report.get("open") is None
     assert report.xpath(".//td[@class='outcome-omitted']")

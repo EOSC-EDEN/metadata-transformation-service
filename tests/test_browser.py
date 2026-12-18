@@ -201,3 +201,18 @@ def test_a_second_crosswalk_gives_a_choice(page, two_crosswalks):
     page.click("button[type=submit]")
     expect(page.locator(".field-summary")).to_be_visible()
     expect(page.locator("#result table").first).to_contain_text(second.id)
+
+
+def test_report_details_link_opens_the_report(page):
+    open_at(page, DESKTOP)
+    transform_full_datacite(page)
+    report = page.locator("details.report-details")
+    expect(report).not_to_have_attribute("open", "")  # closed by default
+    page.click(".field-summary-more a")
+    # The browser opens the closed <details> around the link's target and scrolls to it.
+    expect(report).to_have_attribute("open", "")
+    heading = page.locator("#field-mappings")
+    expect(heading).to_be_in_viewport()
+    # Not hidden behind the sticky header (scroll-margin-top).
+    header = page.locator("header").bounding_box()
+    assert heading.bounding_box()["y"] >= header["y"] + header["height"]

@@ -119,8 +119,37 @@ button:hover, a.button:hover { background: #3a57d4; }
 .tag-default { padding: .1rem .5rem; border-radius: 999px; background: #dcfce7; color: #166534; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 
 /* Service info: folded by default, MES style. */
-.service-info > summary { margin: 0; padding: 1rem clamp(.9rem, 3vw, 1.25rem); }
-.service-info[open] > summary { border-bottom: 1px solid #eef0f4; }
+/* A folding card (Service info, Report details): the summary is the card's header. Flexbox centres
+   the arrow, icon and text on one line in any font, so the arrow is drawn here instead of the
+   browser's marker (which can't take part in flexbox). */
+details.card > summary {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+  padding: 1rem clamp(.9rem, 3vw, 1.25rem);
+  list-style: none;
+}
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before {
+  content: "▶";
+  font-size: .7em;
+  transition: transform .15s;
+}
+details.card[open] > summary::before { transform: rotate(90deg); }
+details.card[open] > summary { border-bottom: 1px solid #eef0f4; }
+/* A filled circle with a bold "i", like MES's info icon. */
+.info-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  background: #4f6ef7;
+  color: #fff;
+  font: 700 .8em/1 Georgia, serif;
+}
 .service-info .limits { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
 .service-info .schemas { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .service-info .schema-id { display: block; color: #4f6ef7; font-weight: 600; }
@@ -149,6 +178,10 @@ table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-bottom
 
 th { text-align: left; color: #888; font-weight: 600; border-bottom: 1px solid #eef0f4; padding: .4rem .5rem; }
 td { border-bottom: 1px solid #f3f4f6; padding: .4rem .5rem; vertical-align: top; }
+/* Long field paths (creators/creator/affiliation/@schemeURI) may break at any character. */
+td code { overflow-wrap: anywhere; }
+/* A link to a heading stops below the sticky header, not behind it. */
+h3[id] { scroll-margin-top: 5rem; }
 
 /* Field outcomes: the name is always shown as text too, so colour is never the only signal. */
 .field-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin: 1rem 0; font-size: .9rem; }

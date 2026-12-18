@@ -33,7 +33,7 @@
       <span class="outcome-{{ outcome }}">{{ count }} {{ outcome }}</span>
       {% endif %}
       {% endfor %}
-      <span class="field-summary-more">– see Report details for each field</span>
+      <span class="field-summary-more">– see <a href="#field-mappings">Report details</a> for each field</span>
     </p>
     {% endif %}
 
@@ -45,51 +45,54 @@
     </div>
     <pre class="preview">{{ result.metadata }}</pre>
     {% endif %}
-    {% if report %}
-    <details>
-      <summary>Report details</summary>
-      {% if report.crosswalk or report.conversions %}
-      <h3>Operations</h3>
-      <table>
-        <tr><th>Stage</th><th>Operation</th><th>Version</th></tr>
-        {% if report.crosswalk %}
-        <tr><td>transformation</td><td>{{ report.crosswalk.id }}</td><td>{{ report.crosswalk.version }}</td></tr>
-        {% endif %}
-        {% for c in report.conversions %}
-        <tr><td>{{ c.stage }}</td><td>{{ c.id }}</td><td>{{ c.version }}</td></tr>
-        {% endfor %}
-      </table>
-      {% endif %}
-
-      <h3>Steps</h3>
-      <table>
-        <tr><th>Stage</th><th>Status</th></tr>
-        {% for s in report.steps %}
-        <tr><td>{{ s.stage }}</td><td>{{ s.status }}</td></tr>
-        {% endfor %}
-      </table>
-
-      {% if report.field_mappings %}
-      <h3>Field mappings</h3>
-      <div class="table-scroll">
-
-      <table>
-        <tr><th>Source</th><th>Target</th><th>Outcome</th><th>Count</th><th>Reason</th></tr>
-        {% for m in report.field_mappings %}
-        <tr>
-          <td><code>{{ m.source }}</code></td><td><code>{{ m.target or "–" }}</code></td>
-          <td class="outcome-{{ m.outcome }}">{{ m.outcome }}</td>
-          <td>{{ m.count }}</td>
-          <td>{{ m.reason }}</td>
-        </tr>
-        {% endfor %}
-      </table>
-      </div>
-      {% endif %}
-
-      <h3>Report as JSON</h3>
-      <pre class="preview">{{ report | tojson(indent=2) }}</pre>
-    </details>
-    {% endif %}
   </div>
 </section>
+
+{% if report %}
+<details class="card report-details">
+  <summary>Report details</summary>
+  <div class="card-body">
+    {% if report.crosswalk or report.conversions %}
+    <h3>Operations</h3>
+    <table>
+      <tr><th>Stage</th><th>Operation</th><th>Version</th></tr>
+      {% if report.crosswalk %}
+      <tr><td>transformation</td><td>{{ report.crosswalk.id }}</td><td>{{ report.crosswalk.version }}</td></tr>
+      {% endif %}
+      {% for c in report.conversions %}
+      <tr><td>{{ c.stage }}</td><td>{{ c.id }}</td><td>{{ c.version }}</td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+
+    <h3>Steps</h3>
+    <table>
+      <tr><th>Stage</th><th>Status</th></tr>
+      {% for s in report.steps %}
+      <tr><td>{{ s.stage }}</td><td>{{ s.status }}</td></tr>
+      {% endfor %}
+    </table>
+
+    {% if report.field_mappings %}
+    <h3 id="field-mappings">Field mappings</h3>
+    <div class="table-scroll">
+
+    <table>
+      <tr><th>Source</th><th>Target</th><th>Outcome</th><th>Count</th><th>Reason</th></tr>
+      {% for m in report.field_mappings %}
+      <tr>
+        <td><code>{{ m.source }}</code></td><td><code>{{ m.target or "–" }}</code></td>
+        <td class="outcome-{{ m.outcome }}">{{ m.outcome }}</td>
+        <td>{{ m.count }}</td>
+        <td>{{ m.reason }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    </div>
+    {% endif %}
+
+    <h3>Report as JSON</h3>
+    <pre class="preview">{{ report | tojson(indent=2) }}</pre>
+  </div>
+</details>
+{% endif %}
