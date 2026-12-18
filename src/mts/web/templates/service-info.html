@@ -1,0 +1,25 @@
+{# What this instance accepts, from the same data as GET /api/v1/capabilities. #}
+{% set methods = {"upload": "file upload", "text": "pasted text"} %}
+<details class="card service-info">
+  <summary><span aria-hidden="true">ⓘ</span> Service info</summary>
+  <div class="card-body">
+    <p class="limits">
+      <span><b>Max record size</b> {{ capabilities.max_metadata_bytes | filesizeformat }}</span>
+      <span><b>Max request size</b> {{ capabilities.max_request_bytes | filesizeformat }}</span>
+      <span><b>Input</b> {% for m in capabilities.input_methods %}{{ methods[m] }}{{ ", " if not loop.last }}{% endfor %}</span>
+    </p>
+    <h3>Schemas</h3>
+    <ul class="schemas">
+      {% for schema in capabilities.schemas %}
+      <li>
+        <span class="schema-id">{{ schema.id }}</span>
+        <span class="schema-formats">
+          {% for fmt in schema.formats %}<code>{{ fmt | upper }}</code>{% endfor %}
+          {% if schema.is_default %}<span class="tag-default">default</span>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="hint">The same information as <a href="/api/v1/capabilities">/api/v1/capabilities</a>.</p>
+  </div>
+</details>

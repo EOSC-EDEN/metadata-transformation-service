@@ -116,6 +116,17 @@ button:hover, a.button:hover { background: #3a57d4; }
 .badge-success { background: #dcfce7; color: #166534; }
 .badge-success_with_warnings { background: #fef9c3; color: #854d0e; }
 .badge-failed { background: #fee2e2; color: #991b1b; }
+.tag-default { padding: .1rem .5rem; border-radius: 999px; background: #dcfce7; color: #166534; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+
+/* Service info: folded by default, MES style. */
+.service-info > summary { margin: 0; padding: 1rem clamp(.9rem, 3vw, 1.25rem); }
+.service-info[open] > summary { border-bottom: 1px solid #eef0f4; }
+.service-info .limits { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.service-info .schemas { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.service-info .schema-id { display: block; color: #4f6ef7; font-weight: 600; }
+.service-info .schema-formats { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .25rem; }
+.service-info code { font-size: .8rem; }
+
 
 .error { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
 .error ul, .warnings { margin: .5rem 0 0 1.25rem; }

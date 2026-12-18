@@ -13,6 +13,8 @@
   </div>
 </section>
 
+{% include "service-info.html" %}
+
 <form class="card" method="post" action="/" enctype="multipart/form-data" hx-post="/" hx-target="#result" hx-indicator="#spinner" hx-disinherit="hx-target hx-indicator">
   <div class="card-body">
     {% include "choices.html" %}

@@ -516,3 +516,21 @@ def test_several_crosswalks_give_a_choice(client, two_crosswalks):
     assert selected(doc, "crosswalk_id") == [second.id]
     text = doc.xpath("string(//p[@class='hint crosswalk-description'])")
     assert text == "Short one."
+
+
+# Selection, step 4: service info
+
+
+def test_service_info_is_folded_and_shows_the_capabilities(client):
+    doc = page(client.get("/"))
+    info = doc.xpath("//details[contains(@class, 'service-info')]")[0]
+    assert info.get("open") is None
+    limits = " ".join(info.xpath("string(.//p[@class='limits'])").split())
+    assert limits == (
+        "Max record size 1.0 MB Max request size 2.0 MB Input pasted text, file upload"
+    )
+    catalog = client.app.state.service.catalog
+    assert info.xpath(".//span[@class='schema-id']/text()") == list(catalog.schemas)
+    with_badge = ".//li[.//span[@class='tag-default']]"
+    defaults = info.xpath(f"{with_badge}/span[@class='schema-id']/text()")
+    assert defaults == [s for s, v in catalog.schemas.items() if v["is_default"]]

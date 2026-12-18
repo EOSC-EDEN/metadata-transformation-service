@@ -85,6 +85,7 @@ def page(request: Request, service, status_code: int = 200, **context):
         name,
         {
             **form_choices(service, values),
+            "capabilities": service.capabilities(),
             "labels": STATUS_LABELS,
             "values": values,
             "config": service.config,
