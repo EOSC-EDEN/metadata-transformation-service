@@ -44,6 +44,25 @@ class TransformationService:
                 )
             self.operation_engines[operation.id] = matches[0]
 
+    def capabilities(self):
+        """What this instance accepts: limits, input methods, schemas and formats."""
+        formats = sorted(
+            {
+                fmt
+                for schema in self.catalog.schemas.values()
+                for fmt in schema["formats"]
+            }
+        )
+        return {
+            "max_metadata_bytes": self.config.max_metadata_bytes,
+            "max_request_bytes": self.config.max_request_bytes,
+            "input_methods": ["text", "upload"],
+            "input_formats": formats,
+            "output_formats": formats,
+            "media_types": {name: fmt.media_type for name, fmt in self.formats.items()},
+            "schemas": self.catalog.schema_list(),
+        }
+
     @staticmethod
     def _identity(operation):
         """Public provenance without exposing server filesystem paths."""

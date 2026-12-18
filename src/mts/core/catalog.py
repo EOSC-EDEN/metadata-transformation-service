@@ -77,6 +77,17 @@ class Catalog:
         schema = self.schemas[schema_id]
         return {key: schema[key] for key in ("id", "family", "version")}
 
+    def schema_list(self):
+        """Every schema with its release, default flag and formats, in catalog order."""
+        return [
+            {
+                **self.schema_identity(schema["id"]),
+                "is_default": schema["is_default"],
+                "formats": list(schema["formats"]),
+            }
+            for schema in self.schemas.values()
+        ]
+
     def local_path(self, filename):
         """Resolve an existing resource beneath the configured root."""
         path = (self.root / filename).resolve()
