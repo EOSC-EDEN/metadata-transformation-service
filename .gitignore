@@ -11,3 +11,6 @@ site/
 
 # Local Docker Compose settings for one host
 compose.override.yml
+
+# Screenshots, videos and traces of failing browser tests (pytest-playwright)
+test-results/

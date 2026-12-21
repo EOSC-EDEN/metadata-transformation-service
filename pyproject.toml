@@ -30,6 +30,12 @@ dev = [
     "httpx2>=2.18,<3",
 ]
 
+# Optional browser tests (tests/test_browser.py); also needs a one-off
+# `playwright install --only-shell chromium`. Not needed for development.
+dev-ui = [
+    "pytest-playwright>=0.5,<1",
+]
+
 docs = [
     "mkdocs==1.6.1",
     "mkdocs-material==9.8.0",
