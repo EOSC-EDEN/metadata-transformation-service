@@ -248,6 +248,16 @@ class ConvertersResponse(BaseModel):
 class Capabilities(BaseModel):
     max_metadata_bytes: int
     max_request_bytes: int
+    input_methods: list[Literal["text", "upload"]] = Field(
+        description=(
+            "How a record can be sent: text (JSON body of POST /api/v1/transform) "
+            "and upload (a file to POST /api/v1/transform/upload)."
+        )
+    )
+
     input_formats: list[str]
     output_formats: list[str]
     media_types: dict[str, str]
+    schemas: list[SchemaInfo] = Field(
+        description="The same list as GET /api/v1/schemas."
+    )

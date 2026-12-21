@@ -71,6 +71,7 @@ nav:
       - Transform between DataCite and Dublin Core: how-to/datacite-dublin-core.md
       - Add a schema or crosswalk: how-to/add-a-crosswalk.md
       - Add a converter, format or engine: how-to/extend.md
+      - Test the web interface in a browser: how-to/browser-tests.md
       - Use the core from Python: how-to/python.md
       - Set size limits: how-to/limits.md
   - Reference:

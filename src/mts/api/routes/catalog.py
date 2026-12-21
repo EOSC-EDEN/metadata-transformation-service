@@ -21,16 +21,7 @@ router = APIRouter(prefix="/api/v1", tags=["catalog"])
     response_model=SchemasResponse,
 )
 def schemas(service: ServiceDep) -> dict:
-    return {
-        "schemas": [
-            {
-                **service.catalog.schema_identity(s["id"]),
-                "is_default": s["is_default"],
-                "formats": list(s["formats"]),
-            }
-            for s in service.catalog.schemas.values()
-        ]
-    }
+    return {"schemas": service.catalog.schema_list()}
 
 
 @router.get(
@@ -62,25 +53,9 @@ def converters(service: ServiceDep) -> dict:
 
 
 @router.get(
-    "/capabilities", summary="Limits and supported formats", response_model=Capabilities
+    "/capabilities",
+    summary="Limits, input methods, schemas and formats",
+    response_model=Capabilities,
 )
 def capabilities(service: ServiceDep) -> dict:
-    return {
-        "max_metadata_bytes": service.config.max_metadata_bytes,
-        "max_request_bytes": service.config.max_request_bytes,
-        "input_formats": sorted(
-            {
-                fmt
-                for schema in service.catalog.schemas.values()
-                for fmt in schema["formats"]
-            }
-        ),
-        "output_formats": sorted(
-            {
-                fmt
-                for schema in service.catalog.schemas.values()
-                for fmt in schema["formats"]
-            }
-        ),
-        "media_types": {name: fmt.media_type for name, fmt in service.formats.items()},
-    }
+    return service.capabilities()

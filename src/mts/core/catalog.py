@@ -77,6 +77,17 @@ class Catalog:
         schema = self.schemas[schema_id]
         return {key: schema[key] for key in ("id", "family", "version")}
 
+    def schema_list(self):
+        """Every schema with its release, default flag and formats, in catalog order."""
+        return [
+            {
+                **self.schema_identity(schema["id"]),
+                "is_default": schema["is_default"],
+                "formats": list(schema["formats"]),
+            }
+            for schema in self.schemas.values()
+        ]
+
     def local_path(self, filename):
         """Resolve an existing resource beneath the configured root."""
         path = (self.root / filename).resolve()
@@ -131,6 +142,54 @@ class Catalog:
             f"No converter for {schema}: {input_format} -> {output_format}",
             stage="conversion_selection",
         )
+
+    def target_schemas(self, source):
+        """The source itself (converters only) and every schema a crosswalk reaches."""
+        reachable = {
+            c.target_schema for c in self.crosswalks if c.source_schema == source
+        }
+        return [s for s in sorted(self.schemas) if s == source or s in reachable]
+
+    def crosswalks_between(self, source, target):
+        """The crosswalks from source to target, in catalog order."""
+        return [
+            c
+            for c in self.crosswalks
+            if (c.source_schema, c.target_schema) == (source, target)
+        ]
+
+    def input_formats(self, source, target, crosswalk_id=None):
+        """Input formats a transformation from source to target can start from."""
+        if source == target:
+            return sorted(self.schemas.get(source, {}).get("formats", []))
+        return self._crosswalk_formats(source, target, crosswalk_id, "input")
+
+    def output_formats(self, source, target, input_format, crosswalk_id=None):
+        """Output formats reachable from input_format.
+
+        Same schema: the input itself (validated pass-through) and what one direct
+        converter makes of it. Otherwise the crosswalk's output side, which doesn't
+        depend on the input format.
+        """
+        if source == target:
+            if input_format not in self.schemas.get(source, {}).get("formats", []):
+                return []
+            converted = {
+                c.output_format
+                for c in self.converters
+                if (c.schema, c.input_format) == (source, input_format)
+            }
+            return sorted({input_format} | converted)
+        return self._crosswalk_formats(source, target, crosswalk_id, "output")
+
+    def _crosswalk_formats(self, source, target, crosswalk_id, side):
+        formats = set()
+        for crosswalk in self.crosswalks_between(source, target):
+            if crosswalk_id in (None, crosswalk.id):
+                formats.update(
+                    self.supported_formats(crosswalk)[f"supported_{side}_formats"]
+                )
+        return sorted(formats)
 
     def supported_formats(self, crosswalk):
         """Derive client formats from schema representations and direct converters."""
