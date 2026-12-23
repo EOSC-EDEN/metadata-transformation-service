@@ -504,7 +504,9 @@ def two_crosswalks(client):
     """A second datacite-4.7 → oai-dc crosswalk, as an instance owner could add."""
     catalog = client.app.state.service.catalog
     (first,) = catalog.crosswalks_between("datacite-4.7", "oai-dc")
-    second = replace(first, id="datacite-4.7-to-dc-short", description="Short one.")
+    second = replace(
+        first, id="datacite-4.7-to-dc-short", title="Short", description="Short one."
+    )
     catalog.crosswalks.append(second)
     yield first, second
     catalog.crosswalks.remove(second)

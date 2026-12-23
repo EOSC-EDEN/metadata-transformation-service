@@ -34,6 +34,14 @@ class Catalog:
         if len({c.id for c in self.crosswalks}) != len(self.crosswalks):
             raise ValueError("Crosswalk IDs must be unique, including across versions")
 
+        titles = [(c.source_schema, c.target_schema, c.title) for c in self.crosswalks]
+        if not all(c.title.strip() for c in self.crosswalks):
+            raise ValueError("Every crosswalk needs a title")
+        if len(set(titles)) != len(titles):
+            raise ValueError(
+                "Crosswalks between the same schemas need different titles"
+            )
+
         self.converters = []
         for entry in data.get("converters", []):
             item = dict(entry)
@@ -58,6 +66,20 @@ class Catalog:
             family = schema.setdefault("family", schema["id"])
             if not isinstance(family, str) or not family.strip():
                 raise ValueError("Schema family must be a nonempty string")
+
+            title = schema.get("title")
+            if not isinstance(title, str) or not title.strip():
+                raise ValueError(f"Schema {schema['id']} needs a title")
+            families[family].append(schema)
+        # The title names the family, so its releases share it and families differ.
+        family_titles = {f: {s["title"] for s in r} for f, r in families.items()}
+        if any(len(titles) != 1 for titles in family_titles.values()):
+            raise ValueError("Releases of one schema family need the same title")
+        if len({t for titles in family_titles.values() for t in titles}) != len(
+            families
+        ):
+            raise ValueError("Schema families need different titles")
+
             families[family].append(schema)
         for family, releases in families.items():
             if len({s["version"] for s in releases}) != len(releases):
@@ -82,6 +104,7 @@ class Catalog:
         return [
             {
                 **self.schema_identity(schema["id"]),
+                "title": schema["title"],
                 "is_default": schema["is_default"],
                 "formats": list(schema["formats"]),
             }

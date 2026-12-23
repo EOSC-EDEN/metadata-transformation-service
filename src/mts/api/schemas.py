@@ -212,6 +212,10 @@ class Health(BaseModel):
 
 
 class SchemaInfo(SchemaIdentity):
+    title: str = Field(
+        description="Name of the schema family, the same for each release.",
+        examples=["DataCite"],
+    )
     is_default: bool
     formats: list[str]
 
@@ -223,6 +227,10 @@ class SchemasResponse(BaseModel):
 class CrosswalkInfo(BaseModel):
     id: str
     version: str
+    title: str = Field(
+        description="Short name, different for crosswalks between the same schemas.",
+        examples=["Discovery export"],
+    )
     source_schema: str
     target_schema: str
     description: str = Field(

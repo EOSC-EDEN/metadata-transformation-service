@@ -2,6 +2,7 @@
   "schemas": [
     {
       "id": "datacite-4.1",
+      "title": "DataCite",
       "version": "4.1",
       "formats": {
         "xml": "schemas/meta_kernel-4.1_metadata.xsd",
@@ -12,6 +13,7 @@
     },
     {
       "id": "oai-dc",
+      "title": "Simple Dublin Core",
       "version": "2.0",
       "formats": {
         "xml": "schemas/oai_dc.xsd",
@@ -22,6 +24,7 @@
     },
     {
       "id": "datacite-4.7",
+      "title": "DataCite",
       "version": "4.7",
       "formats": {
         "xml": "schemas/datacite-4.7/metadata.xsd"
@@ -33,6 +36,7 @@
   "crosswalks": [
     {
       "id": "datacite-to-dc",
+      "title": "Discovery export",
       "version": "2.0.0",
       "source_schema": "datacite-4.1",
       "target_schema": "oai-dc",
@@ -44,6 +48,7 @@
     },
     {
       "id": "dc-to-datacite",
+      "title": "Basic DataCite record",
       "version": "1.0.0",
       "source_schema": "oai-dc",
       "target_schema": "datacite-4.1",
@@ -55,6 +60,7 @@
     },
     {
       "id": "datacite-4.7-to-dc",
+      "title": "Discovery export",
       "version": "1.0.0",
       "source_schema": "datacite-4.7",
       "target_schema": "oai-dc",
@@ -66,6 +72,7 @@
     },
     {
       "id": "dc-to-datacite-4.7",
+      "title": "Basic DataCite record",
       "version": "1.0.0",
       "source_schema": "oai-dc",
       "target_schema": "datacite-4.7",
