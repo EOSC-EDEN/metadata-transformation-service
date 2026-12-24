@@ -75,20 +75,31 @@ def test_missing_converter_does_not_fall_back(service, metadata):
     with pytest.raises(TransformationError) as err:
         service.transform(
             TransformationRequest(
-                metadata, "datacite-4.1", "oai-dc", output_format="json"
+                metadata,
+                "datacite-4.1",
+                "oai-dc",
+                crosswalk_id="datacite-to-dc",
+                output_format="json",
             )
         )
     assert err.value.code == "no_converter"
     assert not any(s["stage"] == "transformation" for s in err.value.steps)
 
 
-def test_ambiguous_mapping_independent_of_format(service, metadata):
+def test_the_named_crosswalk_runs(service, metadata):
     service.catalog.crosswalks.append(
-        replace(service.catalog.crosswalks[0], id="alternative")
+        replace(service.catalog.crosswalks[0], id="alternative", is_default=False)
     )
-    with pytest.raises(TransformationError) as err:
-        service.transform(TransformationRequest(metadata, "datacite-4.1", "oai-dc"))
-    assert err.value.code == "ambiguous_crosswalk"
+    # Engines are bound at startup; give the added crosswalk the same one.
+    service.operation_engines["alternative"] = service.operation_engines[
+        "datacite-to-dc"
+    ]
+    result = service.transform(
+        TransformationRequest(
+            metadata, "datacite-4.1", "oai-dc", crosswalk_id="alternative"
+        )
+    )
+    assert result.report["crosswalk"]["id"] == "alternative"
 
 
 def test_native_output_validated_before_conversion(service):
@@ -99,7 +110,13 @@ def test_native_output_validated_before_conversion(service):
     )
     with pytest.raises(TransformationError) as err:
         service.transform(
-            TransformationRequest(dc, "oai-dc", "datacite-4.1", output_format="json")
+            TransformationRequest(
+                dc,
+                "oai-dc",
+                "datacite-4.1",
+                crosswalk_id="dc-to-datacite",
+                output_format="json",
+            )
         )
     assert err.value.stage == "native_target_validation"
     assert not any(s["stage"] == "output_conversion" for s in err.value.steps)
@@ -121,5 +138,5 @@ def test_dc_language_field_is_preserved_by_conversion(service):
 
 
 def test_discovery_separates_operations(client):
-    assert len(client.get("/api/v1/crosswalks").json()["crosswalks"]) == 4
+    assert len(client.get("/api/v1/crosswalks").json()["crosswalks"]) == 5
     assert len(client.get("/api/v1/converters").json()["converters"]) == 4

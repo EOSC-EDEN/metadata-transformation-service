@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from conftest import ROOT
+from conftest import CROSSWALK_IDS, ROOT
 
 from mts.core.catalog import Catalog
 
@@ -42,6 +42,7 @@ def test_reverse_release_validation(client):
             json={
                 "source_schema": "oai-dc",
                 "target_schema": f"datacite-{version}",
+                "crosswalk_id": CROSSWALK_IDS["oai-dc", f"datacite-{version}"],
                 "metadata": doc,
             },
         )

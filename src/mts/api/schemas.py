@@ -54,7 +54,9 @@ class TransformOptions(BaseModel):
     crosswalk_id: NonEmptyStr | None = Field(
         None,
         description=(
-            "Crosswalk to use. Omit it to let MTS choose; an ambiguous choice fails."
+            "ID of the crosswalk to run (see /api/v1/crosswalks). Required when "
+            "source_schema and target_schema differ; leave it out when they're the "
+            "same."
         ),
         examples=["datacite-to-dc"],
     )

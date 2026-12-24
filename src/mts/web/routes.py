@@ -48,8 +48,8 @@ def form_choices(service: TransformationService, values: dict) -> dict:
         (c for c in crosswalks if c.id == values.get("crosswalk_id")),
         next((c for c in crosswalks if c.is_default), None),
     )
-    # Only a real choice is sent; with one crosswalk MTS picks it by itself.
-    crosswalk_id = crosswalk.id if len(crosswalks) > 1 else None
+    # Always sent when the schemas differ: MTS never picks a crosswalk by itself.
+    crosswalk_id = crosswalk.id if crosswalk else None
     input_formats = catalog.input_formats(source, target, crosswalk_id)
     input_format = pick(values.get("input_format"), input_formats, "xml")
     output_formats = catalog.output_formats(source, target, input_format, crosswalk_id)

@@ -150,20 +150,24 @@ class Catalog:
                 )
 
     def select(self, request):
-        """Select by schema pair and optional ID, independently of API formats."""
+        """The crosswalk the request names, if it runs between its schemas.
+
+        MTS never picks one by itself, even when there is only one: a client that
+        names its crosswalk keeps getting the same result when one is added.
+        """
         self.validate_request(request)
-        matches = [
-            c
-            for c in self.crosswalks
-            if (c.source_schema, c.target_schema)
-            == (request.source_schema, request.target_schema)
-            and (request.crosswalk_id is None or c.id == request.crosswalk_id)
-        ]
-        if not matches:
-            raise TransformationError("no_crosswalk", "No matching crosswalk")
-        if len(matches) > 1:
-            raise TransformationError("ambiguous_crosswalk", "Specify a crosswalk_id")
-        return matches[0]
+        if request.crosswalk_id is None:
+            raise TransformationError(
+                "invalid_request",
+                "crosswalk_id is required when the source and target schema differ"
+                " (see /api/v1/crosswalks)",
+            )
+        for crosswalk in self.crosswalks_between(
+            request.source_schema, request.target_schema
+        ):
+            if crosswalk.id == request.crosswalk_id:
+                return crosswalk
+        raise TransformationError("no_crosswalk", "No matching crosswalk")
 
     def converter(self, schema, input_format, output_format):
         """Find one direct conversion; equal formats require no operation."""

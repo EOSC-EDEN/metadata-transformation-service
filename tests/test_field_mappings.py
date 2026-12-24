@@ -2,7 +2,7 @@
 
 from typing import get_args
 
-from conftest import ROOT
+from conftest import CROSSWALK_IDS, ROOT
 
 from mts.api.schemas import FieldMapping
 from mts.core.transformation import FIELD_OUTCOMES
@@ -15,6 +15,7 @@ def report(client, filename, output_format="xml", source_schema="datacite-4.7"):
             "metadata": (ROOT / "examples/inputs" / filename).read_text(),
             "source_schema": source_schema,
             "target_schema": "oai-dc",
+            "crosswalk_id": CROSSWALK_IDS[source_schema, "oai-dc"],
             "output_format": output_format,
         },
     )
@@ -71,6 +72,7 @@ def test_shared_fields_map_identically_across_versions(client):
                 "metadata": fixture,
                 "source_schema": schema,
                 "target_schema": "oai-dc",
+                "crosswalk_id": CROSSWALK_IDS[schema, "oai-dc"],
             },
         )
         assert response.status_code == 200

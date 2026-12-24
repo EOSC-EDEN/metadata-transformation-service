@@ -6,7 +6,7 @@ from urllib.parse import unquote
 
 import lxml.html
 import pytest
-from conftest import ROOT
+from conftest import CROSSWALK_IDS, ROOT
 from fastapi.testclient import TestClient
 
 from mts.api import create_app
@@ -23,10 +23,12 @@ def form_data(**overrides):
         "target_schema": "oai-dc",
         "input_format": "xml",
         "output_format": "xml",
-        "crosswalk_id": "",
         "metadata": "",
-    }
-    return data | overrides
+    } | overrides
+    # Like the form: the crosswalk between the chosen schemas, if they differ.
+    pair = (data["source_schema"], data["target_schema"])
+    data.setdefault("crosswalk_id", CROSSWALK_IDS.get(pair, ""))
+    return data
 
 
 # Step 1: the form
@@ -526,6 +528,20 @@ def test_several_crosswalks_give_a_choice(client, two_crosswalks):
     assert selected(doc, "crosswalk_id") == [second.id]
     text = doc.xpath("string(//p[@class='hint crosswalk-description'])")
     assert text == "Short one."
+
+
+def test_the_form_always_names_the_crosswalk(client):
+    doc = choices(client, source_schema="oai-dc", target_schema="datacite-4.1")
+    sent = doc.xpath("//input[@type='hidden'][@name='crosswalk_id']/@value")
+    assert sent == ["dc-to-datacite"]
+    doc = choices(client, source_schema="oai-dc", target_schema="oai-dc")
+    assert not doc.xpath("//*[@name='crosswalk_id']")
+
+
+def test_the_demo_copy_gives_a_choice(client):
+    doc = choices(client, source_schema="datacite-4.1", target_schema="oai-dc")
+    assert options(doc, "crosswalk_id") == ["datacite-to-dc", "datacite-to-dc-demo"]
+    assert selected(doc, "crosswalk_id") == ["datacite-to-dc"]  # the default
 
 
 def test_the_default_crosswalk_is_preselected(client, two_crosswalks):

@@ -2,6 +2,7 @@
   {
     "source": "datacite-4.1",
     "target": "oai-dc",
+    "crosswalk_id": "datacite-to-dc",
     "input_format": "xml",
     "output_format": "json",
     "input": "datacite.xml",
@@ -10,6 +11,7 @@
   {
     "source": "datacite-4.1",
     "target": "oai-dc",
+    "crosswalk_id": "datacite-to-dc",
     "input_format": "json",
     "output_format": "xml",
     "input": "datacite.json",
@@ -18,6 +20,7 @@
   {
     "source": "datacite-4.1",
     "target": "oai-dc",
+    "crosswalk_id": "datacite-to-dc",
     "input_format": "json",
     "output_format": "json",
     "input": "datacite.json",
@@ -26,6 +29,7 @@
   {
     "source": "oai-dc",
     "target": "datacite-4.1",
+    "crosswalk_id": "dc-to-datacite",
     "input_format": "xml",
     "output_format": "json",
     "input": "dublincore.xml",
@@ -34,6 +38,7 @@
   {
     "source": "oai-dc",
     "target": "datacite-4.1",
+    "crosswalk_id": "dc-to-datacite",
     "input_format": "json",
     "output_format": "xml",
     "input": "dublincore.json",
@@ -42,6 +47,7 @@
   {
     "source": "oai-dc",
     "target": "datacite-4.1",
+    "crosswalk_id": "dc-to-datacite",
     "input_format": "json",
     "output_format": "json",
     "input": "dublincore.json",

@@ -44,7 +44,20 @@
       "notes": [
         "Discovery export. Names, titles, dates, relations and subjects lose qualifiers. Agent identifiers and affiliations, vocabulary metadata and related-item citation details are omitted. Geometry, version and funding are rendered as text."
       ],
-      "description": "Export DataCite metadata for discovery, including the publication year, lifecycle dates and temporal coverage."
+      "description": "Export DataCite metadata for discovery, including the publication year, lifecycle dates and temporal coverage.",
+      "is_default": true
+    },
+    {
+      "id": "datacite-to-dc-demo",
+      "title": "Discovery export (demo copy)",
+      "version": "2.0.0",
+      "source_schema": "datacite-4.1",
+      "target_schema": "oai-dc",
+      "path": "crosswalks/datacite-to-dc.xsl",
+      "notes": [
+        "Same stylesheet as Discovery export; added to show a choice between crosswalks."
+      ],
+      "description": "Demo: the same mapping as Discovery export, so the web interface offers a choice."
     },
     {
       "id": "dc-to-datacite",

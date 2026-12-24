@@ -44,7 +44,9 @@
       </select>
     </label>
   </div>
-  {% if crosswalks | length > 1 %}
+  {% if crosswalks | length == 1 %}
+  <input type="hidden" name="crosswalk_id" value="{{ crosswalk.id }}">
+  {% elif crosswalks | length > 1 %}
   <label>Crosswalk
     <select name="crosswalk_id" id="crosswalk_id">
       {% for c in crosswalks %}

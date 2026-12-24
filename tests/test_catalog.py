@@ -92,8 +92,14 @@ def test_crosswalk_titles_are_checked(tmp_path, titles, message):
         Catalog(tmp_path)
 
 
-def test_single_crosswalk_is_the_default(service):
-    assert all(c.is_default for c in service.catalog.crosswalks)
+def test_each_pair_has_one_default_crosswalk(service):
+    catalog = service.catalog
+    for c in catalog.crosswalks:
+        pair = catalog.crosswalks_between(c.source_schema, c.target_schema)
+        assert sum(x.is_default for x in pair) == 1
+    # The demo copy shares its pair with the original, which is the default.
+    demo = next(c for c in catalog.crosswalks if c.id == "datacite-to-dc-demo")
+    assert not demo.is_default
 
 
 @pytest.mark.parametrize(
