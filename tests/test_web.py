@@ -6,7 +6,7 @@ from urllib.parse import unquote
 
 import lxml.html
 import pytest
-from conftest import ROOT
+from conftest import CROSSWALK_IDS, ROOT
 from fastapi.testclient import TestClient
 
 from mts.api import create_app
@@ -23,10 +23,12 @@ def form_data(**overrides):
         "target_schema": "oai-dc",
         "input_format": "xml",
         "output_format": "xml",
-        "crosswalk_id": "",
         "metadata": "",
-    }
-    return data | overrides
+    } | overrides
+    # Like the form: the crosswalk between the chosen schemas, if they differ.
+    pair = (data["source_schema"], data["target_schema"])
+    data.setdefault("crosswalk_id", CROSSWALK_IDS.get(pair, ""))
+    return data
 
 
 # Step 1: the form
@@ -37,7 +39,7 @@ def test_form_offers_the_catalog(client):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     doc = page(response)
-    schemas = doc.xpath("//select[@name='source_schema']/option/@value")
+    schemas = doc.xpath("//select[@name='source_schema']//option/@value")
     assert {"datacite-4.1", "oai-dc"} <= set(schemas)
     assert doc.xpath("//form/@enctype") == ["multipart/form-data"]
     assert doc.xpath("//textarea[@name='metadata']")
@@ -47,21 +49,26 @@ def test_form_offers_the_catalog(client):
 def test_form_defaults_and_lists(client):
     doc = page(client.get("/"))
     for name in ("input_format", "output_format"):
-        selected = f"//select[@name='{name}']/option[@selected]/@value"
-        assert doc.xpath(selected) == ["xml"]
-    catalog = client.app.state.service.catalog
-    sources = doc.xpath("//select[@name='source_schema']/option/@value")
-    assert sources == sorted(catalog.schemas)
-    # The targets are filtered for the first source (step 13).
-    targets = doc.xpath("//select[@name='target_schema']/option[not(@disabled)]/@value")
-    assert targets == ["datacite-4.1", "oai-dc"]
+        assert selected(doc, name) == ["xml"]
+    # Grouped per family, newest release first; the default release is chosen.
+    assert options(doc, "source_schema") == ["datacite-4.7", "datacite-4.1", "oai-dc"]
+    assert selected(doc, "source_schema") == ["datacite-4.7"]
+    labels = doc.xpath("//select[@name='source_schema']/optgroup/@label")
+    assert labels == ["DataCite", "Simple Dublin Core"]
+    assert doc.xpath("string(//select[@name='source_schema']//option[1])") == (
+        "DataCite 4.7"
+    )
+    # The targets are filtered for the chosen source.
+    assert options(doc, "target_schema") == ["datacite-4.7", "oai-dc"]
     # One crosswalk per pair in the shipped catalog: no crosswalk choice.
     assert not doc.xpath("//select[@name='crosswalk_id']")
 
 
 def test_every_field_has_a_label(client):
     doc = page(client.get("/"))
-    fields = doc.xpath("//form//select | //form//textarea | //form//input")
+    fields = doc.xpath(
+        "//form//select | //form//textarea | //form//input[not(@type='hidden')]"
+    )
     assert fields
     assert all(field.xpath("ancestor::label") for field in fields)
 
@@ -95,9 +102,7 @@ def test_pasted_record_is_transformed(client, metadata):
     )
     assert "dc:title" in doc.xpath("string(//pre[@class='preview'][1])")
     # The form keeps what was sent.
-    assert doc.xpath("//select[@name='target_schema']/option[@selected]/@value") == [
-        "oai-dc"
-    ]
+    assert selected(doc, "target_schema") == ["oai-dc"]
 
 
 def test_uploaded_file_is_transformed(client):
@@ -266,12 +271,12 @@ def test_web_settings_from_the_environment(monkeypatch):
 
 def options(element, name):
     """The options that can be chosen (not the disabled ones)."""
-    return element.xpath(f"//select[@name='{name}']/option[not(@disabled)]/@value")
+    return element.xpath(f"//select[@name='{name}']//option[not(@disabled)]/@value")
 
 
 def disabled(element, name):
     """The options shown greyed out, with their labels."""
-    return element.xpath(f"//select[@name='{name}']/option[@disabled]/text()")
+    return element.xpath(f"//select[@name='{name}']//option[@disabled]/text()")
 
 
 def choices(client, **params):
@@ -281,7 +286,7 @@ def choices(client, **params):
 
 
 def selected(element, name):
-    return element.xpath(f"//select[@name='{name}']/option[@selected]/@value")
+    return element.xpath(f"//select[@name='{name}']//option[@selected]/@value")
 
 
 def test_target_schemas_are_the_source_and_its_crosswalk_targets(client):
@@ -289,10 +294,11 @@ def test_target_schemas_are_the_source_and_its_crosswalk_targets(client):
         (c["source_schema"], c["target_schema"])
         for c in client.get("/api/v1/crosswalks").json()["crosswalks"]
     }
-    for source in options(page(client.get("/")), "source_schema"):
+    sources = options(page(client.get("/")), "source_schema")
+    for source in sources:
         doc = choices(client, source_schema=source)
         expected = {source} | {t for s, t in pairs if s == source}
-        assert options(doc, "target_schema") == sorted(expected)
+        assert options(doc, "target_schema") == [s for s in sources if s in expected]
 
 
 def test_chosen_target_is_kept_when_still_valid(client):
@@ -305,8 +311,8 @@ def test_after_a_post_targets_follow_the_posted_source(client):
         "/", data=form_data(source_schema="oai-dc", target_schema="datacite-4.1")
     )
     assert options(page(response), "target_schema") == [
-        "datacite-4.1",
         "datacite-4.7",
+        "datacite-4.1",
         "oai-dc",
     ]
 
@@ -479,9 +485,12 @@ def test_unreachable_targets_are_greyed_out(client):
     catalog = client.app.state.service.catalog
     for source in catalog.schemas:
         doc = choices(client, source_schema=source)
-        unreachable = sorted(set(catalog.schemas) - set(catalog.target_schemas(source)))
+        reachable = catalog.target_schemas(source)
+        unreachable = [s for s in options(doc, "source_schema") if s not in reachable]
+        schemas = catalog.schemas
         assert disabled(doc, "target_schema") == [
-            f"{s} (no crosswalk)" for s in unreachable
+            f"{schemas[s]['title']} {schemas[s]['version']} (no crosswalk)"
+            for s in unreachable
         ]
         assert selected(doc, "target_schema")[0] not in unreachable
 
@@ -504,7 +513,13 @@ def two_crosswalks(client):
     """A second datacite-4.7 → oai-dc crosswalk, as an instance owner could add."""
     catalog = client.app.state.service.catalog
     (first,) = catalog.crosswalks_between("datacite-4.7", "oai-dc")
-    second = replace(first, id="datacite-4.7-to-dc-short", description="Short one.")
+    second = replace(
+        first,
+        id="datacite-4.7-to-dc-short",
+        title="Short",
+        description="Short one.",
+        is_default=False,
+    )
     catalog.crosswalks.append(second)
     yield first, second
     catalog.crosswalks.remove(second)
@@ -522,10 +537,50 @@ def test_several_crosswalks_give_a_choice(client, two_crosswalks):
     assert text == "Short one."
 
 
+def test_the_form_always_names_the_crosswalk(client):
+    doc = choices(client, source_schema="oai-dc", target_schema="datacite-4.1")
+    sent = doc.xpath("//input[@type='hidden'][@name='crosswalk_id']/@value")
+    assert sent == ["dc-to-datacite"]
+    doc = choices(client, source_schema="oai-dc", target_schema="oai-dc")
+    assert not doc.xpath("//*[@name='crosswalk_id']")
+
+
+def test_the_demo_copy_gives_a_choice(client):
+    doc = choices(client, source_schema="datacite-4.1", target_schema="oai-dc")
+    assert options(doc, "crosswalk_id") == ["datacite-to-dc", "datacite-to-dc-demo"]
+    assert selected(doc, "crosswalk_id") == ["datacite-to-dc"]  # the default
+
+
+def test_a_single_crosswalk_is_named(client):
+    doc = choices(client, source_schema="oai-dc", target_schema="datacite-4.1")
+    name = " ".join(doc.xpath("string(//p[@class='crosswalk-name'])").split())
+    assert name == "Crosswalk: Basic DataCite record 1.0.0"
+    assert doc.xpath("string(//p[@class='hint crosswalk-description'])")
+
+
+def test_a_choice_of_crosswalks_shows_their_titles(client):
+    doc = choices(client, source_schema="datacite-4.1", target_schema="oai-dc")
+    labels = doc.xpath("//select[@name='crosswalk_id']//option/text()")
+    assert labels == ["Discovery export 2.0.0", "Discovery export (demo copy) 2.0.0"]
+
+
+def test_the_default_crosswalk_is_preselected(client, two_crosswalks):
+    catalog = client.app.state.service.catalog
+    first, second = two_crosswalks
+    saved = list(catalog.crosswalks)
+    catalog.crosswalks[saved.index(first)] = replace(first, is_default=False)
+    catalog.crosswalks[saved.index(second)] = replace(second, is_default=True)
+    try:
+        doc = choices(client, source_schema="datacite-4.7", target_schema="oai-dc")
+        assert selected(doc, "crosswalk_id") == [second.id]
+    finally:
+        catalog.crosswalks[:] = saved
+
+
 # Selection, step 4: service info
 
 
-def test_service_info_is_folded_and_shows_the_capabilities(client):
+def test_service_info_is_folded_and_shows_the_limits(client):
     doc = page(client.get("/"))
     info = doc.xpath("//details[contains(@class, 'service-info')]")[0]
     assert info.get("open") is None
@@ -533,8 +588,54 @@ def test_service_info_is_folded_and_shows_the_capabilities(client):
     assert limits == (
         "Max record size 1.0 MB Max request size 2.0 MB Input pasted text, file upload"
     )
-    catalog = client.app.state.service.catalog
-    assert info.xpath(".//span[@class='schema-id']/text()") == list(catalog.schemas)
-    with_badge = ".//li[.//span[@class='tag-default']]"
-    defaults = info.xpath(f"{with_badge}/span[@class='schema-id']/text()")
-    assert defaults == [s for s, v in catalog.schemas.items() if v["is_default"]]
+
+
+def text(element):
+    """The words in element, also where tags (<br>, <code>) separate them."""
+    return " ".join(" ".join(element.itertext()).split())
+
+
+def matrix(doc):
+    """The Service info matrix as {(row, column): cell text}, and the families."""
+    table = doc.xpath("//table[@class='matrix']")[0]
+    columns = [text(th) for th in table.xpath("thead/tr[2]/th")]
+    cells = {
+        (text(tr.xpath("th")[0]), column): text(td)
+        for tr in table.xpath("tbody/tr")
+        for column, td in zip(columns, tr.xpath("td"), strict=True)
+    }
+    return cells, [text(th) for th in table.xpath("thead/tr[1]/th[@class='family']")]
+
+
+def test_service_info_shows_what_can_be_transformed_into_what(client):
+    cells, families = matrix(page(client.get("/")))
+    assert families == ["DataCite", "Simple Dublin Core"]
+    dc47, dc41, sdc = "4.7 (default) XML", "4.1 XML JSON", "2.0 XML JSON"
+    assert cells == {
+        ("DataCite " + dc47, dc47): "same schema validation only",
+        ("DataCite " + dc47, dc41): "—",
+        ("DataCite " + dc47, sdc): "Discovery export 1.0.0",
+        ("DataCite " + dc41, dc47): "—",
+        ("DataCite " + dc41, dc41): "same schema converter XML ⇄ JSON",
+        ("DataCite " + dc41, sdc): (
+            "Discovery export 2.0.0 default Discovery export (demo copy) 2.0.0"
+        ),
+        ("Simple Dublin Core " + sdc, dc47): "Basic DataCite record 1.0.0",
+        ("Simple Dublin Core " + sdc, dc41): "Basic DataCite record 1.0.0",
+        ("Simple Dublin Core " + sdc, sdc): "same schema converter XML ⇄ JSON",
+    }
+
+
+def test_service_info_marks_the_default_only_where_there_is_a_choice(
+    client, two_crosswalks
+):
+    cells, _ = matrix(page(client.get("/")))
+    tagged = {key: cell for key, cell in cells.items() if "default" in cell.split()}
+    assert tagged == {
+        ("DataCite 4.7 (default) XML", "2.0 XML JSON"): (
+            "Discovery export 1.0.0 default Short 1.0.0"
+        ),
+        ("DataCite 4.1 XML JSON", "2.0 XML JSON"): (
+            "Discovery export 2.0.0 default Discovery export (demo copy) 2.0.0"
+        ),
+    }

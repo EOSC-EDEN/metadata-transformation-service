@@ -1,7 +1,8 @@
 """Local catalog discovery and deterministic crosswalk selection."""
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
+from dataclasses import asdict
 from pathlib import Path
 
 from .exceptions import TransformationError
@@ -19,10 +20,22 @@ class Catalog:
             raise ValueError("Duplicate schema IDs")
         self._configure_schema_families()
         self.crosswalks = []
+        pairs = Counter(
+            (c["source_schema"], c["target_schema"]) for c in data["crosswalks"]
+        )
+
         for entry in data["crosswalks"]:
             item = dict(entry)
             item["path"] = self.local_path(item["path"])
             item["notes"] = tuple(item.get("notes", []))
+
+            pair = (item["source_schema"], item["target_schema"])
+
+            # The only crosswalk (pair==1) between two schemas is their default.
+            item.setdefault("is_default", pairs[pair] == 1)
+            if not isinstance(item["is_default"], bool):
+                raise ValueError(f"Invalid is_default for {item['id']}")
+
             crosswalk = Crosswalk(**item)
             for schema_id, fmt in [
                 (crosswalk.source_schema, crosswalk.input_format),
@@ -33,6 +46,20 @@ class Catalog:
             self.crosswalks.append(crosswalk)
         if len({c.id for c in self.crosswalks}) != len(self.crosswalks):
             raise ValueError("Crosswalk IDs must be unique, including across versions")
+
+        titles = [(c.source_schema, c.target_schema, c.title) for c in self.crosswalks]
+        if not all(c.title.strip() for c in self.crosswalks):
+            raise ValueError("Every crosswalk needs a title")
+        if len(set(titles)) != len(titles):
+            raise ValueError(
+                "Crosswalks between the same schemas need different titles"
+            )
+
+        for source, target in pairs:
+            if sum(c.is_default for c in self.crosswalks_between(source, target)) != 1:
+                raise ValueError(
+                    f"Choose exactly one default crosswalk for {source} -> {target}"
+                )
 
         self.converters = []
         for entry in data.get("converters", []):
@@ -58,7 +85,19 @@ class Catalog:
             family = schema.setdefault("family", schema["id"])
             if not isinstance(family, str) or not family.strip():
                 raise ValueError("Schema family must be a nonempty string")
+
+            title = schema.get("title")
+            if not isinstance(title, str) or not title.strip():
+                raise ValueError(f"Schema {schema['id']} needs a title")
             families[family].append(schema)
+        # The title names the family, so its releases share it and families differ.
+        family_titles = {f: {s["title"] for s in r} for f, r in families.items()}
+        if any(len(titles) != 1 for titles in family_titles.values()):
+            raise ValueError("Releases of one schema family need the same title")
+        if len({t for titles in family_titles.values() for t in titles}) != len(
+            families
+        ):
+            raise ValueError("Schema families need different titles")
         for family, releases in families.items():
             if len({s["version"] for s in releases}) != len(releases):
                 raise ValueError(f"Duplicate version in schema family {family}")
@@ -78,15 +117,26 @@ class Catalog:
         return {key: schema[key] for key in ("id", "family", "version")}
 
     def schema_list(self):
-        """Every schema with its release, default flag and formats, in catalog order."""
+        """Every schema with its release, title, default flag and formats, in order."""
         return [
             {
                 **self.schema_identity(schema["id"]),
+                "title": schema["title"],
                 "is_default": schema["is_default"],
                 "formats": list(schema["formats"]),
             }
             for schema in self.schemas.values()
         ]
+
+    def crosswalk_list(self):
+        """Every crosswalk with its formats, without server paths, in catalog order."""
+        items = []
+        for crosswalk in self.crosswalks:
+            item = asdict(crosswalk)
+            del item["path"]
+            item.update(self.supported_formats(crosswalk))
+            items.append(item)
+        return items
 
     def local_path(self, filename):
         """Resolve an existing resource beneath the configured root."""
@@ -111,20 +161,24 @@ class Catalog:
                 )
 
     def select(self, request):
-        """Select by schema pair and optional ID, independently of API formats."""
+        """The crosswalk the request names, if it runs between its schemas.
+
+        MTS never picks one by itself, even when there is only one: a client that
+        names its crosswalk keeps getting the same result when one is added.
+        """
         self.validate_request(request)
-        matches = [
-            c
-            for c in self.crosswalks
-            if (c.source_schema, c.target_schema)
-            == (request.source_schema, request.target_schema)
-            and (request.crosswalk_id is None or c.id == request.crosswalk_id)
-        ]
-        if not matches:
-            raise TransformationError("no_crosswalk", "No matching crosswalk")
-        if len(matches) > 1:
-            raise TransformationError("ambiguous_crosswalk", "Specify a crosswalk_id")
-        return matches[0]
+        if request.crosswalk_id is None:
+            raise TransformationError(
+                "invalid_request",
+                "crosswalk_id is required when the source and target schema differ"
+                " (see /api/v1/crosswalks)",
+            )
+        for crosswalk in self.crosswalks_between(
+            request.source_schema, request.target_schema
+        ):
+            if crosswalk.id == request.crosswalk_id:
+                return crosswalk
+        raise TransformationError("no_crosswalk", "No matching crosswalk")
 
     def converter(self, schema, input_format, output_format):
         """Find one direct conversion; equal formats require no operation."""

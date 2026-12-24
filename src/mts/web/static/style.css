@@ -69,6 +69,8 @@ details { margin-bottom: 1rem; }
 summary { cursor: pointer; color: #4f6ef7; margin-bottom: .75rem; }
 .hint, .meta { color: #555; font-size: .85rem; margin-bottom: 1rem; }
 .crosswalk-description { margin-top: -.5rem; }
+.crosswalk-name { font-size: .9rem; margin-bottom: 1rem; }
+.crosswalk-name + .crosswalk-description { margin-top: -.75rem; }
 
 /* The file input lies invisibly over the whole box, so the browser handles both a drop and a click. */
 .dropzone {
@@ -151,10 +153,21 @@ details.card[open] > summary { border-bottom: 1px solid #eef0f4; }
   font: 700 .8em/1 Georgia, serif;
 }
 .service-info .limits { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
-.service-info .schemas { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.service-info .schema-id { display: block; color: #4f6ef7; font-weight: 600; }
-.service-info .schema-formats { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .25rem; }
-.service-info code { font-size: .8rem; }
+.service-info code { font-size: .75rem; border: 1px solid #d5dae6; border-radius: 4px; padding: 0 .3rem; margin-left: .25rem; }
+/* What can be transformed into what: source schemas down, target schemas across. On a
+   phone the table scrolls inside its card (.table-scroll), not the page. */
+.matrix { width: auto; border-collapse: separate; border-spacing: 0; margin-bottom: 1rem; }
+.matrix th, .matrix td { border: 1px solid #eef0f4; padding: .5rem .7rem; vertical-align: top; }
+.matrix thead th, .matrix tbody th { background: #f8f9fb; color: #1a1a2e; white-space: nowrap; }
+.matrix th.family { text-align: center; }
+.matrix th.corner { background: none; border-color: transparent; color: #888; font-weight: 400; vertical-align: bottom; }
+.matrix .version { font-weight: 600; }
+.matrix .default-release { color: #888; font-weight: 400; }
+.matrix tr.family-start > * { border-top: 2px solid #cfd5e2; }
+.matrix td.same { background: #fbfbfc; color: #888; font-size: .8rem; }
+.matrix td.none { color: #bbb; text-align: center; }
+.matrix .crosswalk { display: block; white-space: nowrap; }
+.matrix .crosswalk + .crosswalk { margin-top: .25rem; }
 
 
 .error { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }

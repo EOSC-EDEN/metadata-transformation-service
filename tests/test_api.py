@@ -8,7 +8,11 @@ from fastapi.testclient import TestClient
 
 from mts.api import create_app
 
-FIELDS = {"source_schema": "datacite-4.1", "target_schema": "oai-dc"}
+FIELDS = {
+    "source_schema": "datacite-4.1",
+    "target_schema": "oai-dc",
+    "crosswalk_id": "datacite-to-dc",
+}
 
 
 @pytest.mark.parametrize(
@@ -19,11 +23,10 @@ def test_discovery(client, path):
 
 
 def test_text_and_upload_agree(client, metadata):
-    fields = {"source_schema": "datacite-4.1", "target_schema": "oai-dc"}
-    text = client.post("/api/v1/transform", json={**fields, "metadata": metadata})
+    text = client.post("/api/v1/transform", json={**FIELDS, "metadata": metadata})
     upload = client.post(
         "/api/v1/transform/upload",
-        data=fields,
+        data=FIELDS,
         files={"file": ("record.xml", metadata.encode())},
     )
     assert text.status_code == upload.status_code == 200
@@ -44,6 +47,7 @@ def test_invalid_xml(client):
             "metadata": "<bad>",
             "source_schema": "datacite-4.1",
             "target_schema": "oai-dc",
+            "crosswalk_id": "datacite-to-dc",
         },
     )
     assert response.status_code == 422
@@ -98,8 +102,25 @@ def test_whitespace_metadata(client):
     assert response.json()["error"]["details"][0]["field"] == "metadata"
 
 
-def test_null_crosswalk_id(client, metadata):
-    body = {**FIELDS, "metadata": metadata, "crosswalk_id": None}
+@pytest.mark.parametrize("crosswalk_id", [None, "absent"])
+def test_crosswalk_id_is_required_between_schemas(client, metadata, crosswalk_id):
+    body = {**FIELDS, "metadata": metadata, "crosswalk_id": crosswalk_id}
+    if crosswalk_id == "absent":
+        del body["crosswalk_id"]
+    response = client.post("/api/v1/transform", json=body)
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "invalid_request"
+    assert "crosswalk_id" in error["message"]
+
+
+def test_same_schema_needs_no_crosswalk_id(client, metadata):
+    body = {
+        "source_schema": "datacite-4.1",
+        "target_schema": "datacite-4.1",
+        "output_format": "json",
+        "metadata": metadata,
+    }
     assert client.post("/api/v1/transform", json=body).status_code == 200
 
 
@@ -150,3 +171,10 @@ def test_capabilities_list_input_methods_and_schemas(client):
     assert info["input_methods"] == ["text", "upload"]
     assert info["schemas"] == client.get("/api/v1/schemas").json()["schemas"]
     assert info["max_metadata_bytes"] == 1_000_000
+
+
+def test_capabilities_list_the_crosswalks(client):
+    info = client.get("/api/v1/capabilities").json()
+    crosswalks = client.get("/api/v1/crosswalks").json()["crosswalks"]
+    assert info["crosswalks"] == crosswalks
+    assert {"title", "is_default"} <= crosswalks[0].keys()

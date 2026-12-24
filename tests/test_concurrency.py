@@ -8,7 +8,12 @@ from conftest import ROOT
 
 def test_concurrent_transformations(client, monkeypatch):
     xml = (ROOT / "examples/inputs/datacite-full-4.7.xml").read_text()
-    body = {"source_schema": "datacite-4.7", "target_schema": "oai-dc", "metadata": xml}
+    body = {
+        "source_schema": "datacite-4.7",
+        "target_schema": "oai-dc",
+        "crosswalk_id": "datacite-4.7-to-dc",
+        "metadata": xml,
+    }
     expected = client.post("/api/v1/transform", json=body).json()["metadata"]
 
     # Count transformations in progress, to show they really overlap.

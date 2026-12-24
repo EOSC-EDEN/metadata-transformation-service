@@ -6,25 +6,29 @@ at `GET /api/v1/schemas`, `/api/v1/crosswalks` and `/api/v1/converters`.
 
 ## Schemas
 
-| ID | Family | Version | Default in family | Formats |
-|---|---|---|---|---|
-| `datacite-4.1` | `datacite` | 4.1 | no | XML, JSON |
-| `datacite-4.7` | `datacite` | 4.7 | yes | XML |
-| `oai-dc` | `oai-dc` | 2.0 | yes | XML, JSON |
+| ID | Title | Family | Version | Default in family | Formats |
+|---|---|---|---|---|---|
+| `datacite-4.1` | DataCite | `datacite` | 4.1 | no | XML, JSON |
+| `datacite-4.7` | DataCite | `datacite` | 4.7 | yes | XML |
+| `oai-dc` | Simple Dublin Core | `oai-dc` | 2.0 | yes | XML, JSON |
 
 `oai-dc` is Simple Dublin Core in an OAI-PMH `oai_dc` wrapper. DataCite 4.1 is there because the
 first reference example used it, not because it is the newest release.
 
 ## Crosswalks
 
-| ID | Version | From | To |
-|---|---|---|---|
-| `datacite-to-dc` | 2.0.0 | `datacite-4.1` | `oai-dc` |
-| `datacite-4.7-to-dc` | 1.0.0 | `datacite-4.7` | `oai-dc` |
-| `dc-to-datacite` | 1.0.0 | `oai-dc` | `datacite-4.1` |
-| `dc-to-datacite-4.7` | 1.0.0 | `oai-dc` | `datacite-4.7` |
+| ID | Title | Version | From | To |
+|---|---|---|---|---|
+| `datacite-to-dc` | Discovery export (default) | 2.0.0 | `datacite-4.1` | `oai-dc` |
+| `datacite-to-dc-demo` | Discovery export (demo copy) | 2.0.0 | `datacite-4.1` | `oai-dc` |
+| `datacite-4.7-to-dc` | Discovery export | 1.0.0 | `datacite-4.7` | `oai-dc` |
+| `dc-to-datacite` | Basic DataCite record | 1.0.0 | `oai-dc` | `datacite-4.1` |
+| `dc-to-datacite-4.7` | Basic DataCite record | 1.0.0 | `oai-dc` | `datacite-4.7` |
 
-Each direction uses one stylesheet for both DataCite releases.
+Each direction uses one stylesheet for both DataCite releases. Most pairs have one crosswalk, which is
+therefore their default. `datacite-to-dc-demo` is a copy of `datacite-to-dc` with the same stylesheet:
+it only exists so the web interface shows a choice between two crosswalks. Remove it once a pair has a
+real second crosswalk.
 
 **DataCite → Dublin Core** is an export for discovery. Names, titles, dates, relations and subjects
 lose their qualifiers; agent identifiers, affiliations and related-item details are omitted; geometry,

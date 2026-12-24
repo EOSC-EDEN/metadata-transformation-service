@@ -23,6 +23,7 @@ class Crosswalk:
 
     id: str
     version: str
+    title: str
     source_schema: str
     target_schema: str
     # Fixed execution convention, excluded from catalog fields and discovery.
@@ -31,6 +32,8 @@ class Crosswalk:
     path: Path
     notes: tuple[str, ...] = ()
     description: str = ""
+    # The web interface preselects it; the API never picks a crosswalk by itself.
+    is_default: bool = False
 
 
 @dataclass(frozen=True)

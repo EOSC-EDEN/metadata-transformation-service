@@ -1,5 +1,7 @@
 """The web interface: one form at /, the result rendered below it."""
 
+import re
+
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
@@ -36,25 +38,33 @@ def form_choices(service: TransformationService, values: dict) -> dict:
     """What the form offers for the chosen values, taken from the catalog.
 
     Each choice narrows the next: source → target → crosswalk → input → output.
-    A value that is no longer offered falls back to XML or the first option.
+    A value that is no longer offered falls back to a default release, the default
+    crosswalk or XML, else the first option.
     """
     catalog = service.catalog
-    schemas = sorted(catalog.schemas)
-    source = pick(values.get("source_schema"), schemas)
-    target_schemas = catalog.target_schemas(source)
-    target = pick(values.get("target_schema"), target_schemas)
+    groups = families(catalog.schema_list())
+    schemas = [s["id"] for group in groups for s in group["releases"]]
+    defaults = [s for s in schemas if catalog.schemas[s]["is_default"]]
+    source = pick(values.get("source_schema"), schemas, defaults[0])
+    reachable = catalog.target_schemas(source)
+    target_schemas = [s for s in schemas if s in reachable]
+    target = pick(
+        values.get("target_schema"),
+        target_schemas,
+        next((s for s in defaults if s in reachable), None),
+    )
     crosswalks = catalog.crosswalks_between(source, target)
     crosswalk = next(
         (c for c in crosswalks if c.id == values.get("crosswalk_id")),
-        crosswalks[0] if crosswalks else None,
+        next((c for c in crosswalks if c.is_default), None),
     )
-    # Only a real choice is sent; with one crosswalk MTS picks it by itself.
-    crosswalk_id = crosswalk.id if len(crosswalks) > 1 else None
+    # Always sent when the schemas differ: MTS never picks a crosswalk by itself.
+    crosswalk_id = crosswalk.id if crosswalk else None
     input_formats = catalog.input_formats(source, target, crosswalk_id)
     input_format = pick(values.get("input_format"), input_formats, "xml")
     output_formats = catalog.output_formats(source, target, input_format, crosswalk_id)
     return {
-        "schemas": schemas,
+        "schema_groups": groups,
         # Every format of every schema: the ones that don't work are shown disabled.
         "all_formats": sorted(
             {fmt for schema in catalog.schemas.values() for fmt in schema["formats"]}
@@ -75,17 +85,95 @@ def form_choices(service: TransformationService, values: dict) -> dict:
     }
 
 
+def version_key(version: str):
+    """'4.10' after '4.7', '2020-01-20' after '2019-12-31'."""
+    return [
+        (0, int(p), "") if p.isdigit() else (1, 0, p)
+        for p in re.split(r"[.-]", version)
+    ]
+
+
+def families(schemas: list[dict]) -> list[dict]:
+    """Schemas grouped per family, in catalog order, newest release first.
+
+    A release is marked as default only where its family has a choice.
+    """
+    groups = {}
+    for schema in schemas:
+        groups.setdefault(schema["family"], []).append(schema)
+    return [
+        {
+            "title": releases[0]["title"],
+            "releases": [
+                {**s, "show_default": s["is_default"] and len(releases) > 1}
+                for s in sorted(
+                    releases, key=lambda s: version_key(s["version"]), reverse=True
+                )
+            ],
+        }
+        for releases in groups.values()
+    ]
+
+
+def same_schema_cell(catalog, schema: dict) -> str:
+    """What MTS does from a schema to itself: no crosswalk, at most a converter."""
+    changed = {
+        fmt
+        for source in schema["formats"]
+        for out in catalog.output_formats(schema["id"], schema["id"], source)
+        if out != source
+        for fmt in (source, out)
+    }
+    if not changed:
+        return "validation only"
+    names = sorted(changed, key=lambda f: (f != "xml", f))  # XML first
+    return "converter " + " ⇄ ".join(name.upper() for name in names)
+
+
+def service_matrix(capabilities: dict, catalog) -> dict:
+    """The Service info table: what can be transformed into what.
+
+    Rows are source schemas, columns target schemas, both grouped per family. A
+    cell lists the crosswalks between the two; the default only counts where there
+    is a choice. From a schema to itself there is never a crosswalk.
+    """
+    groups = families(capabilities["schemas"])
+    schemas = [s for g in groups for s in g["releases"]]
+    first_of_family = {g["releases"][0]["id"] for g in groups}
+    rows = []
+    for source in schemas:
+        cells = []
+        for target in schemas:
+            if source["id"] == target["id"]:
+                cells.append({"same": same_schema_cell(catalog, source)})
+                continue
+            crosswalks = [
+                c
+                for c in capabilities["crosswalks"]
+                if (c["source_schema"], c["target_schema"])
+                == (source["id"], target["id"])
+            ]
+            cells.append({"crosswalks": crosswalks, "choice": len(crosswalks) > 1})
+        rows.append(
+            {"schema": source, "cells": cells, "first": source["id"] in first_of_family}
+        )
+    return {"families": groups, "schemas": schemas, "rows": rows}
+
+
 def page(request: Request, service, status_code: int = 200, **context):
     """The whole page, or only the result for htmx (which swaps it into #result)."""
 
     name = "result.html" if request.headers.get("HX-Request") else "index.html"
     values = context.pop("values", {})
+    capabilities = service.capabilities()
+
     return templates.TemplateResponse(
         request,
         name,
         {
             **form_choices(service, values),
-            "capabilities": service.capabilities(),
+            "capabilities": capabilities,
+            "matrix": service_matrix(capabilities, service.catalog),
             "labels": STATUS_LABELS,
             "values": values,
             "config": service.config,

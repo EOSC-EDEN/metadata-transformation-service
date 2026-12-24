@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from conftest import ROOT
+from conftest import CROSSWALK_IDS, ROOT
 
 from mts.core.catalog import Catalog
 
@@ -19,7 +19,13 @@ def test_discovery_defaults(client):
 @pytest.mark.parametrize("defaults", [(False, False), (True, True)])
 def test_ambiguous_defaults_fail(tmp_path, defaults):
     schemas = [
-        {"id": f"s-{i}", "family": "s", "version": str(i), "is_default": default}
+        {
+            "id": f"s-{i}",
+            "title": "S",
+            "family": "s",
+            "version": str(i),
+            "is_default": default,
+        }
         for i, default in enumerate(defaults)
     ]
     (tmp_path / "catalog.json").write_text(json.dumps({"schemas": schemas}))
@@ -36,6 +42,7 @@ def test_reverse_release_validation(client):
             json={
                 "source_schema": "oai-dc",
                 "target_schema": f"datacite-{version}",
+                "crosswalk_id": CROSSWALK_IDS["oai-dc", f"datacite-{version}"],
                 "metadata": doc,
             },
         )

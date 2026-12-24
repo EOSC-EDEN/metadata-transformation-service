@@ -12,6 +12,7 @@ transformation report. The schemas and JSON profiles are described in
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/datacite.xml \
@@ -26,6 +27,7 @@ Expected output metadata: `examples/outputs/datacite-to-dc-xml-to-json.json`.
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/datacite.json \
@@ -40,6 +42,7 @@ Expected output metadata: `examples/outputs/datacite-to-dc-json-to-xml.xml`.
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F input_format=json \
   -F output_format=json \
   -F file=@examples/inputs/datacite.json \
@@ -54,6 +57,7 @@ Expected output metadata: `examples/outputs/datacite-to-dc-json-to-json.json`.
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
+  -F crosswalk_id=dc-to-datacite \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/dublincore.xml \
@@ -68,6 +72,7 @@ Expected output metadata: `examples/outputs/dc-to-datacite-xml-to-json.json`.
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
+  -F crosswalk_id=dc-to-datacite \
   -F input_format=json \
   -F output_format=xml \
   -F file=@examples/inputs/dublincore.json \
@@ -82,6 +87,7 @@ Expected output metadata: `examples/outputs/dc-to-datacite-json-to-xml.xml`.
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=oai-dc \
   -F target_schema=datacite-4.1 \
+  -F crosswalk_id=dc-to-datacite \
   -F input_format=json \
   -F output_format=json \
   -F file=@examples/inputs/dublincore.json \
@@ -103,11 +109,12 @@ curl -s http://localhost:5000/api/v1/transform/upload \
   | python3 -m json.tool
 ```
 
-This returns `report.crosswalk: null` and one entry in `report.conversions`.
+Source and target are the same schema, so there is no `crosswalk_id`. This returns
+`report.crosswalk: null` and one entry in `report.conversions`.
 Swap formats and use `dublincore.xml` for the reverse. Use `datacite-4.1` and
 its corresponding example inputs for DataCite conversion.
 
-All cross-schema examples above select one of the same two mappings, regardless
-of input/output formats. You can explicitly add `-F crosswalk_id=datacite-to-dc`
-to every DataCite → DC request (or `dc-to-datacite` in reverse).
+All cross-schema examples above name one of the same two crosswalks, whatever the
+input and output formats: `datacite-to-dc` for DataCite → DC and `dc-to-datacite` in
+reverse. Between different schemas `crosswalk_id` is required.
 Browse http://localhost:5000/api/v1/converters to inspect direct conversions.

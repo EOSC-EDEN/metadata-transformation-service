@@ -23,6 +23,7 @@ def test_cross_schema_combinations(client, case):
         data={
             "source_schema": case["source"],
             "target_schema": case["target"],
+            "crosswalk_id": case["crosswalk_id"],
             "input_format": case["input_format"],
             "output_format": case["output_format"],
         },
@@ -52,6 +53,7 @@ def test_json_input_validation(client, metadata):
         json={
             "source_schema": "datacite-4.1",
             "target_schema": "oai-dc",
+            "crosswalk_id": "datacite-to-dc",
             "input_format": "json",
             "output_format": "json",
             "metadata": metadata,
@@ -69,6 +71,7 @@ def test_repeated_language_tagged_titles(client):
         json={
             "source_schema": "datacite-4.1",
             "target_schema": "oai-dc",
+            "crosswalk_id": "datacite-to-dc",
             "input_format": "json",
             "output_format": "json",
             "metadata": json.dumps(data),
@@ -87,6 +90,7 @@ def test_repeated_language_tagged_titles(client):
         json={
             "source_schema": "oai-dc",
             "target_schema": "datacite-4.1",
+            "crosswalk_id": "dc-to-datacite",
             "input_format": "json",
             "output_format": "json",
             "metadata": json.dumps(dc),
@@ -106,6 +110,7 @@ def test_json_to_xml_missing_target_field(client):
         json={
             "source_schema": "oai-dc",
             "target_schema": "datacite-4.1",
+            "crosswalk_id": "dc-to-datacite",
             "input_format": "json",
             "output_format": "xml",
             "metadata": json.dumps(dc),
@@ -125,6 +130,7 @@ def test_flat_dc_invalid_values(client, value):
             "metadata": json.dumps(dc),
             "source_schema": "oai-dc",
             "target_schema": "datacite-4.1",
+            "crosswalk_id": "dc-to-datacite",
             "input_format": "json",
             "output_format": "xml",
         },
@@ -141,6 +147,7 @@ def test_flat_dc_singleton_arrays(client):
             "metadata": json.dumps({k: [v] for k, v in dc.items()}),
             "source_schema": "oai-dc",
             "target_schema": "datacite-4.1",
+            "crosswalk_id": "dc-to-datacite",
             "input_format": "json",
             "output_format": "json",
         },
@@ -161,6 +168,7 @@ def test_flat_dc_scalar_and_language_warning(client, metadata):
             "metadata": metadata,
             "source_schema": "datacite-4.1",
             "target_schema": "oai-dc",
+            "crosswalk_id": "datacite-to-dc",
             "input_format": "xml",
             "output_format": "json",
         },

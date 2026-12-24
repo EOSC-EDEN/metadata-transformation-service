@@ -2,6 +2,7 @@
   "schemas": [
     {
       "id": "datacite-4.1",
+      "title": "DataCite",
       "version": "4.1",
       "formats": {
         "xml": "schemas/meta_kernel-4.1_metadata.xsd",
@@ -12,6 +13,7 @@
     },
     {
       "id": "oai-dc",
+      "title": "Simple Dublin Core",
       "version": "2.0",
       "formats": {
         "xml": "schemas/oai_dc.xsd",
@@ -22,6 +24,7 @@
     },
     {
       "id": "datacite-4.7",
+      "title": "DataCite",
       "version": "4.7",
       "formats": {
         "xml": "schemas/datacite-4.7/metadata.xsd"
@@ -33,6 +36,7 @@
   "crosswalks": [
     {
       "id": "datacite-to-dc",
+      "title": "Discovery export",
       "version": "2.0.0",
       "source_schema": "datacite-4.1",
       "target_schema": "oai-dc",
@@ -40,10 +44,24 @@
       "notes": [
         "Discovery export. Names, titles, dates, relations and subjects lose qualifiers. Agent identifiers and affiliations, vocabulary metadata and related-item citation details are omitted. Geometry, version and funding are rendered as text."
       ],
-      "description": "Export DataCite metadata for discovery, including the publication year, lifecycle dates and temporal coverage."
+      "description": "Export DataCite metadata for discovery, including the publication year, lifecycle dates and temporal coverage.",
+      "is_default": true
+    },
+    {
+      "id": "datacite-to-dc-demo",
+      "title": "Discovery export (demo copy)",
+      "version": "2.0.0",
+      "source_schema": "datacite-4.1",
+      "target_schema": "oai-dc",
+      "path": "crosswalks/datacite-to-dc.xsl",
+      "notes": [
+        "Same stylesheet as Discovery export; added to show a choice between crosswalks."
+      ],
+      "description": "Demo: the same mapping as Discovery export, so the web interface offers a choice."
     },
     {
       "id": "dc-to-datacite",
+      "title": "Basic DataCite record",
       "version": "1.0.0",
       "source_schema": "oai-dc",
       "target_schema": "datacite-4.1",
@@ -55,6 +73,7 @@
     },
     {
       "id": "datacite-4.7-to-dc",
+      "title": "Discovery export",
       "version": "1.0.0",
       "source_schema": "datacite-4.7",
       "target_schema": "oai-dc",
@@ -66,6 +85,7 @@
     },
     {
       "id": "dc-to-datacite-4.7",
+      "title": "Basic DataCite record",
       "version": "1.0.0",
       "source_schema": "oai-dc",
       "target_schema": "datacite-4.7",

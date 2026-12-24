@@ -37,12 +37,14 @@ section "4. DataCite XML to Dublin Core XML"
 run "curl -fsS $API/api/v1/transform \
 -F source_schema=datacite-4.1 \
 -F target_schema=oai-dc \
+-F crosswalk_id=datacite-to-dc \
 -F file=@examples/inputs/datacite.xml | jq -r '.metadata'"
 
 section "5. DataCite JSON to Dublin Core JSON"
 run "curl -fsS $API/api/v1/transform \
 -F source_schema=datacite-4.1 \
 -F target_schema=oai-dc \
+-F crosswalk_id=datacite-to-dc \
 -F input_format=json -F output_format=json \
 -F file=@examples/inputs/datacite.json | jq -r '.metadata' | jq"
 
@@ -50,6 +52,7 @@ section "6. DataCite JSON to Dublin Core XML"
 run "curl -fsS $API/api/v1/transform \
 -F source_schema=datacite-4.1 \
 -F target_schema=oai-dc \
+-F crosswalk_id=datacite-to-dc \
 -F input_format=json -F output_format=xml \
 -F file=@examples/inputs/datacite.json | jq -r '.metadata'"
 
@@ -57,6 +60,7 @@ section "7. Reverse crosswalk: Dublin Core XML to DataCite JSON"
 run "curl -fsS $API/api/v1/transform \
 -F source_schema=oai-dc \
 -F target_schema=datacite-4.1 \
+-F crosswalk_id=dc-to-datacite \
 -F input_format=xml -F output_format=json \
 -F file=@examples/inputs/dublincore.xml | jq -r '.metadata' | jq"
 
@@ -71,6 +75,7 @@ section "9. Inspect the transformation report"
 run "curl -fsS $API/api/v1/transform \
 -F source_schema=datacite-4.1 \
 -F target_schema=oai-dc \
+-F crosswalk_id=datacite-to-dc \
 -F input_format=json -F output_format=json \
 -F file=@examples/inputs/datacite.json | jq '.report'"
 

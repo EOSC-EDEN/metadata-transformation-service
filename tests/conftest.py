@@ -11,6 +11,14 @@ from mts.core.transformation import TransformationService
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# The crosswalk between each pair of shipped schemas; a request has to name it.
+CROSSWALK_IDS = {
+    ("datacite-4.1", "oai-dc"): "datacite-to-dc",
+    ("oai-dc", "datacite-4.1"): "dc-to-datacite",
+    ("datacite-4.7", "oai-dc"): "datacite-4.7-to-dc",
+    ("oai-dc", "datacite-4.7"): "dc-to-datacite-4.7",
+}
+
 
 @pytest.fixture
 def config():

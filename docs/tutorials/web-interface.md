@@ -7,9 +7,18 @@ changed and left out.
 
 Open MTS in your browser: the web interface is at the root of the service.
 
-![The web interface: schema and format choices, a text field and a file field.](img/web-interface-form.png)
+![The web interface: Service info open with what can be transformed into what, then the schema and format choices and the crosswalk that will run.](img/web-interface-form.png)
 
-Choose source schema **datacite-4.7** and target schema **oai-dc**, and upload a DataCite XML record,
+**Service info** shows what this instance offers: the size limits and a table of what can be
+transformed into what. Rows are the schema of your record, columns the schema you want; a cell names the
+crosswalk. Grey cells are the same schema, where MTS only converts the format or validates.
+
+Choose source schema **DataCite 4.7** and target schema **Simple Dublin Core 2.0**. Under the choices
+MTS shows the crosswalk it will run, **Discovery export**, with a description. If an instance has more
+than one crosswalk between the two schemas, you choose one; the default is preselected. The form
+only offers what works: a target schema appears only if a crosswalk reaches it, and a format that the
+chosen schemas and crosswalk can't handle is greyed out. Upload a
+DataCite XML record,
 for example
 [`datacite-full-4.7.xml`](https://github.com/EOSC-EDEN/metadata-transformation-service/blob/main/examples/inputs/datacite-full-4.7.xml).
 You can also paste the record as text instead, but not both: fill in either the text field or the
@@ -17,10 +26,11 @@ file. Choose **Transform**. MTS stores nothing.
 
 ## 2. Read the result
 
-![The result: status Succeeded with warnings, the Dublin Core output and the Download button.](img/web-interface-result.png)
+![The result: status Succeeded with warnings, the field totals, the Dublin Core output and the Download button.](img/web-interface-result.png)
 
 The status is **Succeeded with warnings**: the output is valid Dublin Core, but not everything in
-the record could be carried over. **Download** saves the output.
+the record could be carried over. The line above the output counts the source fields per outcome,
+for example 27 mapped and 66 omitted; "unsupported" is not checked yet. **Download** saves the output.
 
 ## 3. See what was left out, and why
 
