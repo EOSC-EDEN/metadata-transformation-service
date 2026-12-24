@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter, defaultdict
+from dataclasses import asdict
 from pathlib import Path
 
 from .exceptions import TransformationError
@@ -126,6 +127,16 @@ class Catalog:
             }
             for schema in self.schemas.values()
         ]
+
+    def crosswalk_list(self):
+        """Every crosswalk with its formats, without server paths, in catalog order."""
+        items = []
+        for crosswalk in self.crosswalks:
+            item = asdict(crosswalk)
+            del item["path"]
+            item.update(self.supported_formats(crosswalk))
+            items.append(item)
+        return items
 
     def local_path(self, filename):
         """Resolve an existing resource beneath the configured root."""

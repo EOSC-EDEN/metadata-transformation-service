@@ -171,3 +171,10 @@ def test_capabilities_list_input_methods_and_schemas(client):
     assert info["input_methods"] == ["text", "upload"]
     assert info["schemas"] == client.get("/api/v1/schemas").json()["schemas"]
     assert info["max_metadata_bytes"] == 1_000_000
+
+
+def test_capabilities_list_the_crosswalks(client):
+    info = client.get("/api/v1/capabilities").json()
+    crosswalks = client.get("/api/v1/crosswalks").json()["crosswalks"]
+    assert info["crosswalks"] == crosswalks
+    assert {"title", "is_default"} <= crosswalks[0].keys()

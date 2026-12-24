@@ -282,3 +282,6 @@ class Capabilities(BaseModel):
     schemas: list[SchemaInfo] = Field(
         description="The same list as GET /api/v1/schemas."
     )
+    crosswalks: list[CrosswalkInfo] = Field(
+        description="The same list as GET /api/v1/crosswalks."
+    )
