@@ -116,6 +116,8 @@ PWDEBUG=1 uv run --extra dev --extra server --extra web --extra dev-ui pytest te
 | `test_chosen_file_name_is_shown` | The drop zone shows the name of the chosen file |
 | `test_box_is_highlighted_while_a_file_is_dragged_over` | The drop zone is highlighted while a file is dragged over it |
 | `test_totals_are_above_the_output` | The field totals appear above the output |
+| `test_report_details_link_opens_the_report` | The "Report details" link next to the totals opens the closed report and scrolls to the field mappings, below the sticky header |
+| `test_service_info_matrix_scrolls_inside_its_card_on_phones` | On a phone the Service info matrix scrolls sideways inside its card, while the page doesn't |
 | `test_formats_follow_the_chosen_schemas` | The format lists refresh when the source schema changes, formats without a converter are greyed out, and the keyboard focus stays on the changed select |
 | `test_a_second_crosswalk_gives_a_choice` | With two crosswalks for a schema pair, a Crosswalk choice appears, its description follows the choice, and the transformation uses the chosen crosswalk |
 

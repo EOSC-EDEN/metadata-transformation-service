@@ -24,6 +24,7 @@ An MkDocs documentation site is available; its Markdown sources are in [docs/](d
 * [License](LICENSE)
 
 A [terminal recording](https://asciinema.org/a/U8jpOHfFFKAGphsN) shows the current API capabilities including metadata transformations.
+(Recording to be updated: it was made before `crosswalk_id` was required, so its transformations leave it out.)
 
 ## Run with Docker Compose
 
@@ -79,8 +80,8 @@ ruff format --check .
 python -m build
 ```
 
-Tests cover actual example outputs, source/target validation, unsupported and
-ambiguous requests, repeated values, language inference, size limits, and both
+Tests cover actual example outputs, source/target validation, unsupported
+requests and requests without a crosswalk, repeated values, language inference, size limits, and both
 API submission methods. [docs/explanation/architecture.md](docs/explanation/architecture.md)
 explains the extension points.
 `docs/specification.md` contains the supplied requirements.
@@ -96,11 +97,12 @@ in a window and replaying them in Playwright's trace viewer.
 curl http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F file=@examples/inputs/datacite.xml
 ```
 
-For the reverse example, use source `oai-dc`, target `datacite-4.1`, and
-`examples/inputs/dublincore.xml`. For XML → JSON, use source and target
+For the reverse example, use source `oai-dc`, target `datacite-4.1`, crosswalk
+`dc-to-datacite`, and `examples/inputs/dublincore.xml`. For XML → JSON, use source and target
 `datacite-4.1`, `output_format=json`, and `examples/inputs/datacite.xml`.
 
 Text submission uses `POST /api/v1/transform` with an `application/json` body:
@@ -110,14 +112,15 @@ Text submission uses `POST /api/v1/transform` with an `application/json` body:
   "metadata": "<resource xmlns=\"http://datacite.org/schema/kernel-4\">...</resource>",
   "source_schema": "datacite-4.1",
   "target_schema": "oai-dc",
+  "crosswalk_id": "datacite-to-dc",
   "input_format": "xml",
   "output_format": "xml"
 }
 ```
 
 The abbreviated metadata above is illustrative. Use the complete bundled input
-for an executable request. `crosswalk_id` is optional; ambiguous matches fail
-rather than picking an arbitrary version. Responses contain `metadata` as a
+for an executable request. `crosswalk_id` is required when the source and target
+schema differ: MTS never picks a crosswalk by itself. Responses contain `metadata` as a
 serialized string, its `media_type`, and a structured `report`. JSON metadata
 is also returned as a string, keeping one response shape for both output types.
 A failed target validation returns an error and report, without output metadata.
@@ -142,6 +145,7 @@ result = service.transform(
         metadata=Path("examples/inputs/datacite.xml").read_text(),
         source_schema="datacite-4.1",
         target_schema="oai-dc",
+        crosswalk_id="datacite-to-dc",
     )
 )
 print(result.metadata)

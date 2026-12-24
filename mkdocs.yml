@@ -87,3 +87,4 @@ nav:
       - adr/index.md
       - FastAPI: adr/0001-fastapi.md
       - Web interface: adr/0002-web-interface-jinja2.md
+      - Crosswalk ID required: adr/0003-crosswalk-id-required.md
