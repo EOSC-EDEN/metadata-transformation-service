@@ -505,7 +505,11 @@ def two_crosswalks(client):
     catalog = client.app.state.service.catalog
     (first,) = catalog.crosswalks_between("datacite-4.7", "oai-dc")
     second = replace(
-        first, id="datacite-4.7-to-dc-short", title="Short", description="Short one."
+        first,
+        id="datacite-4.7-to-dc-short",
+        title="Short",
+        description="Short one.",
+        is_default=False,
     )
     catalog.crosswalks.append(second)
     yield first, second
@@ -522,6 +526,19 @@ def test_several_crosswalks_give_a_choice(client, two_crosswalks):
     assert selected(doc, "crosswalk_id") == [second.id]
     text = doc.xpath("string(//p[@class='hint crosswalk-description'])")
     assert text == "Short one."
+
+
+def test_the_default_crosswalk_is_preselected(client, two_crosswalks):
+    catalog = client.app.state.service.catalog
+    first, second = two_crosswalks
+    saved = list(catalog.crosswalks)
+    catalog.crosswalks[saved.index(first)] = replace(first, is_default=False)
+    catalog.crosswalks[saved.index(second)] = replace(second, is_default=True)
+    try:
+        doc = choices(client, source_schema="datacite-4.7", target_schema="oai-dc")
+        assert selected(doc, "crosswalk_id") == [second.id]
+    finally:
+        catalog.crosswalks[:] = saved
 
 
 # Selection, step 4: service info

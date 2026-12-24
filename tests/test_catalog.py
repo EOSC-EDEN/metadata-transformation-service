@@ -90,3 +90,27 @@ def test_crosswalk_titles_are_checked(tmp_path, titles, message):
     write_catalog(tmp_path, [schema("a", "A"), schema("b", "B")], crosswalks)
     with pytest.raises(ValueError, match=message):
         Catalog(tmp_path)
+
+
+def test_single_crosswalk_is_the_default(service):
+    assert all(c.is_default for c in service.catalog.crosswalks)
+
+
+@pytest.mark.parametrize(
+    ("defaults", "ok"),
+    [((None, None), False), ((True, True), False), ((True, None), True)],
+)
+def test_several_crosswalks_need_one_default(tmp_path, defaults, ok):
+    crosswalks = []
+    for i, default in enumerate(defaults):
+        c = {"id": f"a-to-b-{i}", "title": f"T{i}", "source_schema": "a"}
+        c["target_schema"] = "b"
+        if default is not None:
+            c["is_default"] = default
+        crosswalks.append(c)
+    write_catalog(tmp_path, [schema("a", "A"), schema("b", "B")], crosswalks)
+    if ok:
+        assert [c.is_default for c in Catalog(tmp_path).crosswalks] == [True, False]
+    else:
+        with pytest.raises(ValueError, match="exactly one default crosswalk"):
+            Catalog(tmp_path)

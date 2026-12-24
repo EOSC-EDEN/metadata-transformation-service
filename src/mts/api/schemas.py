@@ -216,7 +216,12 @@ class SchemaInfo(SchemaIdentity):
         description="Name of the schema family, the same for each release.",
         examples=["DataCite"],
     )
-    is_default: bool
+    is_default: bool = Field(
+        description=(
+            "The release of its family that clients preselect, as the web interface "
+            "does. Requests always name a schema id; the API doesn't use it."
+        )
+    )
     formats: list[str]
 
 
@@ -237,6 +242,12 @@ class CrosswalkInfo(BaseModel):
         description="Short guidance for choosing. Empty when not set."
     )
     notes: list[str] = Field(description="Mapping details and limitations.")
+    is_default: bool = Field(
+        description=(
+            "The crosswalk the web interface preselects for these schemas. "
+            "The API doesn't use it: send crosswalk_id."
+        )
+    )
     supported_input_formats: list[str]
     supported_output_formats: list[str]
 

@@ -46,7 +46,7 @@ def form_choices(service: TransformationService, values: dict) -> dict:
     crosswalks = catalog.crosswalks_between(source, target)
     crosswalk = next(
         (c for c in crosswalks if c.id == values.get("crosswalk_id")),
-        crosswalks[0] if crosswalks else None,
+        next((c for c in crosswalks if c.is_default), None),
     )
     # Only a real choice is sent; with one crosswalk MTS picks it by itself.
     crosswalk_id = crosswalk.id if len(crosswalks) > 1 else None

@@ -1,7 +1,7 @@
 """Local catalog discovery and deterministic crosswalk selection."""
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .exceptions import TransformationError
@@ -19,10 +19,22 @@ class Catalog:
             raise ValueError("Duplicate schema IDs")
         self._configure_schema_families()
         self.crosswalks = []
+        pairs = Counter(
+            (c["source_schema"], c["target_schema"]) for c in data["crosswalks"]
+        )
+
         for entry in data["crosswalks"]:
             item = dict(entry)
             item["path"] = self.local_path(item["path"])
             item["notes"] = tuple(item.get("notes", []))
+
+            pair = (item["source_schema"], item["target_schema"])
+
+            # The only crosswalk (pair==1) between two schemas is their default.
+            item.setdefault("is_default", pairs[pair] == 1)
+            if not isinstance(item["is_default"], bool):
+                raise ValueError(f"Invalid is_default for {item['id']}")
+
             crosswalk = Crosswalk(**item)
             for schema_id, fmt in [
                 (crosswalk.source_schema, crosswalk.input_format),
@@ -41,6 +53,12 @@ class Catalog:
             raise ValueError(
                 "Crosswalks between the same schemas need different titles"
             )
+
+        for source, target in pairs:
+            if sum(c.is_default for c in self.crosswalks_between(source, target)) != 1:
+                raise ValueError(
+                    f"Choose exactly one default crosswalk for {source} -> {target}"
+                )
 
         self.converters = []
         for entry in data.get("converters", []):
@@ -79,8 +97,6 @@ class Catalog:
             families
         ):
             raise ValueError("Schema families need different titles")
-
-            families[family].append(schema)
         for family, releases in families.items():
             if len({s["version"] for s in releases}) != len(releases):
                 raise ValueError(f"Duplicate version in schema family {family}")
@@ -100,7 +116,7 @@ class Catalog:
         return {key: schema[key] for key in ("id", "family", "version")}
 
     def schema_list(self):
-        """Every schema with its release, default flag and formats, in catalog order."""
+        """Every schema with its release, title, default flag and formats, in order."""
         return [
             {
                 **self.schema_identity(schema["id"]),
