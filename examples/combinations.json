@@ -52,5 +52,23 @@
     "output_format": "json",
     "input": "dublincore.json",
     "output": "dc-to-datacite-json-to-json.json"
+  },
+  {
+    "source": "datacite-4.7",
+    "target": "oai-dc",
+    "crosswalk_id": "datacite-4.7-to-dc",
+    "input_format": "json",
+    "output_format": "xml",
+    "input": "datacite-full-4.7.json",
+    "output": "datacite-full-4.7-json-to-oai-dc.xml"
+  },
+  {
+    "source": "oai-dc",
+    "target": "datacite-4.7",
+    "crosswalk_id": "dc-to-datacite-4.7",
+    "input_format": "xml",
+    "output_format": "json",
+    "input": "dublincore.xml",
+    "output": "dc-to-datacite-4.7-xml-to-json.json"
   }
 ]

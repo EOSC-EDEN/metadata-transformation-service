@@ -1,0 +1,8 @@
+{
+  "doi": "10.1234/mts-agreement",
+  "creators": [{ "name": "Example" }],
+  "titles": [{ "title": "A publication year of two digits" }],
+  "publisher": { "name": "Example Publisher" },
+  "publicationYear": "26",
+  "types": { "resourceTypeGeneral": "Dataset" }
+}

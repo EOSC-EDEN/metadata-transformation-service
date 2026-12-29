@@ -85,7 +85,7 @@ def test_every_advertised_pair(client, inf, out):
             continue
         stem = {
             "datacite-4.1": "datacite",
-            "datacite-4.7": "datacite-4.7",
+            "datacite-4.7": "datacite-full-4.7",
             "oai-dc": "dublincore",
         }[c["source_schema"]]
         response = client.post(

@@ -1,0 +1,18 @@
+{
+  "doi": "10.1234/mts-agreement",
+  "creators": [{ "name": "Example" }],
+  "titles": [{ "title": "Values added in DataCite 4.6 and 4.7" }],
+  "publisher": { "name": "Example Publisher" },
+  "publicationYear": "2026",
+  "types": { "resourceTypeGeneral": "Presentation" },
+  "contributors": [{ "contributorType": "Translator", "name": "Example" }],
+  "dates": [{ "date": "2020/2026", "dateType": "Coverage" }],
+  "relatedIdentifiers": [
+    {
+      "relatedIdentifier": "swh:1:dir:d198bc9d7a6bcf6db04f476d29314f157507d505",
+      "relatedIdentifierType": "SWHID",
+      "relationType": "IsTranslationOf",
+      "resourceTypeGeneral": "Award"
+    }
+  ]
+}

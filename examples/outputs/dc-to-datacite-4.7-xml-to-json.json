@@ -1,0 +1,9 @@
+{
+  "doi": "10.1234\/mts-example",
+  "creators": [ { "name":"Wijngaarden, Marcella" } ],
+  "titles": [ { "title":"Example research dataset", "lang":"en" } ],
+  "publisher": { "name":"Example Research Institute" },
+  "publicationYear": "2026",
+  "types": { "resourceType":"Dataset", "resourceTypeGeneral":"Dataset" },
+  "schemaVersion": "http:\/\/datacite.org\/schema\/kernel-4"
+}

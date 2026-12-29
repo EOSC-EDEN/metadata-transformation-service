@@ -120,6 +120,17 @@ def test_example_pair_converts_both_ways(service):
     assert semantic_xml(back) == semantic_xml(xml)
 
 
+def test_full_example_converts_both_ways(service):
+    """DataCite's full 4.7 example and its JSON counterpart."""
+    xml = FULL.read_text()
+    expected = json.loads(FULL.with_suffix(".json").read_text())
+    as_json = convert(service, xml, "xml", "json").metadata
+    assert json.loads(as_json) == expected
+    back = convert(service, FULL.with_suffix(".json").read_text(), "json", "xml")
+    assert semantic_xml(back.metadata) == semantic_xml(xml)
+    assert back.report["warnings"] == []
+
+
 def test_covered_properties_round_trip(service):
     xml = keep(FULL.read_text(), COVERED)
     as_json = convert(service, xml, "xml", "json").metadata
@@ -429,3 +440,15 @@ def test_invenio_related_item_example_converts_both_ways(service):
     assert to_json == without_empty_lists(
         {k: v for k, v in record.items() if k not in rest}
     )
+
+
+def test_invenio_full_example_converts_as_is(service):
+    """Warnings only for the fields that exist only in the REST API."""
+    record = (INVENIO / "datacite-v4.5-full-example.json").read_text()
+    result = convert(service, record, "json", "xml")
+    assert result.report["warnings"] == [
+        f"Ignored the DataCite REST API field {field}: it has no place in the XML."
+        for field in ("prefix", "suffix", "container", "url")
+    ]
+    xml = (INVENIO / "datacite-v4.5-full-example.xml").read_text()
+    assert convert(service, xml, "xml", "json").report["warnings"] == []
