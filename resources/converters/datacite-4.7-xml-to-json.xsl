@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DataCite 4.7 XML to DataCite's own JSON: the "attributes" of the DataCite REST API, as InvenioRDM
+  exports them. A key exists exactly when its XML element or attribute exists, so the JSON goes back to
+  the same XML. XML that this JSON can't hold stops the conversion with a message naming it.
+-->
+<xsl:stylesheet version="3.0" expand-text="yes"
+    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:fn="http://www.w3.org/2005/xpath-functions"
+    xmlns:d="http://datacite.org/schema/kernel-4"
+    xmlns:mts="urn:mts"
+    exclude-result-prefixes="#all">
+  <xsl:output method="json" indent="yes"/>
+  <xsl:strip-space elements="*"/>
+  <xsl:preserve-space elements="d:description"/>
+
+  <xsl:template match="/d:resource">
+    <xsl:variable name="json" as="element(fn:map)">
+      <fn:map>
+        <xsl:apply-templates select="*"/>
+        <fn:string key="schemaVersion">http://datacite.org/schema/kernel-4</fn:string>
+      </fn:map>
+    </xsl:variable>
+    <xsl:sequence select="parse-json(xml-to-json($json))"/>
+  </xsl:template>
+
+  <!-- Anything without a template of its own has no place in the JSON. -->
+  <xsl:template match="* | @*" mode="#all" priority="-1">
+    <xsl:message terminate="yes">Not supported in DataCite 4.7 JSON: {mts:path(.)}</xsl:message>
+  </xsl:template>
+
+  <!-- Attributes keep their name, except xml:lang (lang) and ...URI (...Uri). -->
+  <xsl:template match="@*" mode="attribute">
+    <fn:string key="{if (name() = 'xml:lang') then 'lang' else replace(local-name(), 'URI$', 'Uri')}">{.}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:identifier">
+    <xsl:if test="@identifierType != 'DOI'">
+      <xsl:message terminate="yes">DataCite JSON holds only a DOI as identifier, not {@identifierType}</xsl:message>
+    </xsl:if>
+    <fn:string key="doi">{.}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:creators | d:titles">
+    <fn:array key="{local-name()}">
+      <xsl:apply-templates select="*"/>
+    </fn:array>
+  </xsl:template>
+
+  <xsl:template match="d:creator">
+    <fn:map>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+      <xsl:apply-templates select="d:creatorName | d:givenName | d:familyName"/>
+      <xsl:if test="d:nameIdentifier">
+        <fn:array key="nameIdentifiers">
+          <xsl:apply-templates select="d:nameIdentifier"/>
+        </fn:array>
+      </xsl:if>
+      <xsl:if test="d:affiliation">
+        <fn:array key="affiliation">
+          <xsl:apply-templates select="d:affiliation"/>
+        </fn:array>
+      </xsl:if>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:creatorName">
+    <fn:string key="name">{.}</fn:string>
+    <xsl:apply-templates select="@*" mode="attribute"/>
+  </xsl:template>
+
+  <xsl:template match="d:givenName | d:familyName">
+    <fn:string key="{local-name()}">{mts:text(., ())}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:nameIdentifier">
+    <fn:map>
+      <fn:string key="nameIdentifier">{mts:text(., ('nameIdentifierScheme', 'schemeURI'))}</fn:string>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:affiliation">
+    <fn:map>
+      <fn:string key="name">{mts:text(., ('affiliationIdentifier', 'affiliationIdentifierScheme', 'schemeURI'))}</fn:string>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:title">
+    <fn:map>
+      <fn:string key="title">{.}</fn:string>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:publisher">
+    <fn:map key="publisher">
+      <fn:string key="name">{.}</fn:string>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:publicationYear">
+    <fn:string key="publicationYear">{normalize-space()}</fn:string>
+  </xsl:template>
+
+  <!-- resourceType is left out when empty, as InvenioRDM does; the element is always there. -->
+  <xsl:template match="d:resourceType">
+    <fn:map key="types">
+      <xsl:if test="string()">
+        <fn:string key="resourceType">{.}</fn:string>
+      </xsl:if>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <!-- The text of an element that the XSD leaves untyped, which allows any content. -->
+  <xsl:function name="mts:text" as="xs:string">
+    <xsl:param name="element" as="element()"/>
+    <xsl:param name="attributes" as="xs:string*"/>
+    <xsl:variable name="extra" select="$element/*, $element/@*[not(name() = $attributes)]"/>
+    <xsl:if test="exists($extra)">
+      <xsl:message terminate="yes">Not supported in DataCite 4.7 JSON: {mts:path(head($extra))}</xsl:message>
+    </xsl:if>
+    <xsl:sequence select="string($element)"/>
+  </xsl:function>
+
+  <xsl:function name="mts:path" as="xs:string">
+    <xsl:param name="node" as="node()"/>
+    <xsl:sequence select="string-join(($node/ancestor-or-self::*/local-name(), $node[self::attribute()]/('@' || name())), '/')"/>
+  </xsl:function>
+</xsl:stylesheet>

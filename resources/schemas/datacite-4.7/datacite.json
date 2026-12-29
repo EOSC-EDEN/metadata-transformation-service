@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DataCite 4.7 JSON",
+  "description": "DataCite's own JSON (the attributes of the DataCite REST API, as InvenioRDM exports them), exactly as strict as the DataCite 4.7 XSD. Based on the DataCite 4.5 JSON Schema of inveniosoftware/datacite (Revised BSD License).",
+  "type": "object",
+  "properties": {
+    "doi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "creators": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/creator"
+      },
+      "minItems": 1
+    },
+    "titles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/title"
+      },
+      "minItems": 1
+    },
+    "publisher": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "publisherIdentifier": {
+          "type": "string"
+        },
+        "publisherIdentifierScheme": {
+          "type": "string"
+        },
+        "schemeUri": {
+          "type": "string"
+        },
+        "lang": {
+          "$ref": "#/$defs/lang"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "publicationYear": {
+      "$ref": "#/$defs/year"
+    },
+    "types": {
+      "type": "object",
+      "properties": {
+        "resourceTypeGeneral": {
+          "$ref": "#/$defs/resourceTypeGeneral"
+        },
+        "resourceType": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "resourceTypeGeneral"
+      ]
+    },
+    "schemaVersion": {
+      "const": "http://datacite.org/schema/kernel-4"
+    },
+    "prefix": {
+      "type": "string"
+    },
+    "suffix": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "event": {
+      "enum": [
+        "hide",
+        "register",
+        "publish"
+      ]
+    },
+    "container": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "doi",
+    "creators",
+    "titles",
+    "publisher",
+    "publicationYear",
+    "types"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "lang": {
+      "type": "string",
+      "pattern": "^(\\s*[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*\\s*)?$",
+      "$comment": "xml:lang: a language tag or empty"
+    },
+    "year": {
+      "type": "string",
+      "pattern": "^\\s*\\d{4}\\s*$"
+    },
+    "nameType": {
+      "enum": [
+        "Organizational",
+        "Personal"
+      ]
+    },
+    "resourceTypeGeneral": {
+      "enum": [
+        "Audiovisual",
+        "Award",
+        "Book",
+        "BookChapter",
+        "Collection",
+        "ComputationalNotebook",
+        "ConferencePaper",
+        "ConferenceProceeding",
+        "DataPaper",
+        "Dataset",
+        "Dissertation",
+        "Event",
+        "Image",
+        "Instrument",
+        "InteractiveResource",
+        "Journal",
+        "JournalArticle",
+        "Model",
+        "OutputManagementPlan",
+        "PeerReview",
+        "PhysicalObject",
+        "Poster",
+        "Preprint",
+        "Presentation",
+        "Project",
+        "Report",
+        "Service",
+        "Software",
+        "Sound",
+        "Standard",
+        "StudyRegistration",
+        "Text",
+        "Workflow",
+        "Other"
+      ]
+    },
+    "titleType": {
+      "enum": [
+        "AlternativeTitle",
+        "Subtitle",
+        "TranslatedTitle",
+        "Other"
+      ]
+    },
+    "nameIdentifier": {
+      "type": "object",
+      "properties": {
+        "nameIdentifier": {
+          "type": "string"
+        },
+        "nameIdentifierScheme": {
+          "type": "string"
+        },
+        "schemeUri": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "$comment": "The XSD declares nameIdentifier and affiliation with xsi:type, so it checks neither."
+    },
+    "affiliation": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "affiliationIdentifier": {
+          "type": "string"
+        },
+        "affiliationIdentifierScheme": {
+          "type": "string"
+        },
+        "schemeUri": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "creator": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "nameType": {
+          "$ref": "#/$defs/nameType"
+        },
+        "lang": {
+          "$ref": "#/$defs/lang"
+        },
+        "givenName": {
+          "type": "string"
+        },
+        "familyName": {
+          "type": "string"
+        },
+        "nameIdentifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nameIdentifier"
+          }
+        },
+        "affiliation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/affiliation"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "title": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "titleType": {
+          "$ref": "#/$defs/titleType"
+        },
+        "lang": {
+          "$ref": "#/$defs/lang"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

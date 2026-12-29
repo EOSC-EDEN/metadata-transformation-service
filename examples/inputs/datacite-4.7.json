@@ -1,0 +1,54 @@
+{
+  "doi": "10.1234/mts-example-4.7",
+  "creators": [
+    {
+      "name": "ExampleFamilyName, ExampleGivenName",
+      "nameType": "Personal",
+      "givenName": "ExampleGivenName",
+      "familyName": "ExampleFamilyName",
+      "nameIdentifiers": [
+        {
+          "nameIdentifier": "https://orcid.org/0000-0002-1825-0097",
+          "nameIdentifierScheme": "ORCID",
+          "schemeUri": "https://orcid.org"
+        }
+      ],
+      "affiliation": [
+        {
+          "name": "ExampleAffiliation",
+          "affiliationIdentifier": "https://ror.org/04wxnsj81",
+          "affiliationIdentifierScheme": "ROR",
+          "schemeUri": "https://ror.org"
+        }
+      ]
+    },
+    {
+      "name": "ExampleOrganization",
+      "lang": "en",
+      "nameType": "Organizational"
+    }
+  ],
+  "titles": [
+    {
+      "title": "Example research dataset",
+      "lang": "en"
+    },
+    {
+      "title": "Voorbeeld van een onderzoeksdataset",
+      "lang": "nl",
+      "titleType": "TranslatedTitle"
+    }
+  ],
+  "publisher": {
+    "name": "Example Publisher",
+    "lang": "en",
+    "publisherIdentifier": "https://ror.org/04z8jg394",
+    "publisherIdentifierScheme": "ROR",
+    "schemeUri": "https://ror.org/"
+  },
+  "publicationYear": "2026",
+  "types": {
+    "resourceType": "Example ResourceType",
+    "resourceTypeGeneral": "Dataset"
+  }
+}

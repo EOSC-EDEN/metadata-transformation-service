@@ -610,9 +610,9 @@ def matrix(doc):
 def test_service_info_shows_what_can_be_transformed_into_what(client):
     cells, families = matrix(page(client.get("/")))
     assert families == ["DataCite", "Simple Dublin Core"]
-    dc47, dc41, sdc = "4.7 (default) XML", "4.1 XML JSON", "2.0 XML JSON"
+    dc47, dc41, sdc = "4.7 (default) XML JSON", "4.1 XML JSON", "2.0 XML JSON"
     assert cells == {
-        ("DataCite " + dc47, dc47): "same schema validation only",
+        ("DataCite " + dc47, dc47): "same schema converter XML ⇄ JSON",
         ("DataCite " + dc47, dc41): "—",
         ("DataCite " + dc47, sdc): "Discovery export 1.0.0",
         ("DataCite " + dc41, dc47): "—",
@@ -632,7 +632,7 @@ def test_service_info_marks_the_default_only_where_there_is_a_choice(
     cells, _ = matrix(page(client.get("/")))
     tagged = {key: cell for key, cell in cells.items() if "default" in cell.split()}
     assert tagged == {
-        ("DataCite 4.7 (default) XML", "2.0 XML JSON"): (
+        ("DataCite 4.7 (default) XML JSON", "2.0 XML JSON"): (
             "Discovery export 1.0.0 default Short 1.0.0"
         ),
         ("DataCite 4.1 XML JSON", "2.0 XML JSON"): (

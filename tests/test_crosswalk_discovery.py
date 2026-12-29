@@ -20,14 +20,8 @@ def test_clean_crosswalk_definition(client):
         assert c["description"].strip()
         assert "input_format" not in c and "output_format" not in c
         assert "warnings" not in c and c["notes"]
-        expected_inputs = (
-            ["xml"] if c["source_schema"] == "datacite-4.7" else ["json", "xml"]
-        )
-        assert c["supported_input_formats"] == expected_inputs
-        expected_outputs = (
-            ["xml"] if c["target_schema"] == "datacite-4.7" else ["json", "xml"]
-        )
-        assert c["supported_output_formats"] == expected_outputs
+        assert c["supported_input_formats"] == ["json", "xml"]
+        assert c["supported_output_formats"] == ["json", "xml"]
 
 
 def test_asymmetric_support(service):
@@ -91,7 +85,7 @@ def test_every_advertised_pair(client, inf, out):
             continue
         stem = {
             "datacite-4.1": "datacite",
-            "datacite-4.7": "datacite-full-4.7",
+            "datacite-4.7": "datacite-4.7",
             "oai-dc": "dublincore",
         }[c["source_schema"]]
         response = client.post(
@@ -159,8 +153,7 @@ def test_offered_formats_are_exactly_the_ones_that_work(service):
 
 def test_a_format_without_converter_is_not_offered(service):
     # Without its converters oai-dc can only take part as XML, in and out, even
-    # though the schema also has a JSON form. Independent of which schemas ship
-    # with JSON converters (today datacite-4.7 has none).
+    # though the schema also has a JSON form.
     catalog = service.catalog
     catalog.converters = [c for c in catalog.converters if c.schema != "oai-dc"]
     assert catalog.input_formats("oai-dc", "datacite-4.1") == ["xml"]
