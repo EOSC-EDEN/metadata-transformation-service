@@ -13,7 +13,7 @@
   <xsl:param name="json-text"/>
 
   <!-- The order of the properties in the XML; the XSD allows any. -->
-  <xsl:variable name="properties" select="'creators', 'titles', 'publisher', 'publicationYear', 'types', 'subjects', 'contributors', 'dates', 'relatedIdentifiers', 'descriptions', 'geoLocations'"/>
+  <xsl:variable name="properties" select="'creators', 'titles', 'publisher', 'publicationYear', 'types', 'subjects', 'contributors', 'dates', 'language', 'alternateIdentifiers', 'relatedIdentifiers', 'sizes', 'formats', 'version', 'rightsList', 'descriptions', 'geoLocations', 'fundingReferences', 'relatedItems'"/>
 
   <xsl:template name="main">
     <xsl:apply-templates select="json-to-xml($json-text)/fn:map"/>
@@ -23,7 +23,7 @@
     <xsl:for-each select="fn:*[@key = ('prefix', 'suffix', 'url', 'container', 'event')]">
       <xsl:message>Ignored the DataCite REST API field {@key}: it has no place in the XML.</xsl:message>
     </xsl:for-each>
-    <xsl:for-each select="distinct-values(.//fn:*[@key = 'valueURI']/@key)">
+    <xsl:for-each select="distinct-values(.//fn:*[@key = ('valueURI', 'awardURI')]/@key)">
       <xsl:message>Read InvenioRDM's {.} as {replace(., 'URI$', 'Uri')}, the DataCite JSON name.</xsl:message>
     </xsl:for-each>
     <xsl:if test=".//fn:string[@key = ('pointLongitude', 'pointLatitude', 'westBoundLongitude', 'eastBoundLongitude', 'southBoundLatitude', 'northBoundLatitude')]">
@@ -115,8 +115,8 @@
   </xsl:template>
 
   <!-- A list whose entries hold their text under the entry's own name, and attributes. -->
-  <xsl:template match="fn:array[@key = ('subjects', 'dates', 'relatedIdentifiers')]">
-    <xsl:variable name="entry" select="replace(@key, 's$', '')"/>
+  <xsl:template match="fn:array[@key = ('subjects', 'dates', 'alternateIdentifiers', 'relatedIdentifiers', 'rightsList')]">
+    <xsl:variable name="entry" select="if (@key = 'rightsList') then 'rights' else replace(@key, 's$', '')"/>
     <xsl:element name="{@key}">
       <xsl:for-each select="fn:map">
         <xsl:element name="{$entry}">
@@ -125,6 +125,18 @@
         </xsl:element>
       </xsl:for-each>
     </xsl:element>
+  </xsl:template>
+
+  <xsl:template match="fn:array[@key = ('sizes', 'formats')]">
+    <xsl:element name="{@key}">
+      <xsl:for-each select="fn:string">
+        <xsl:element name="{replace(../@key, 's$', '')}">{.}</xsl:element>
+      </xsl:for-each>
+    </xsl:element>
+  </xsl:template>
+
+  <xsl:template match="fn:string[@key = ('language', 'version')]">
+    <xsl:element name="{@key}">{.}</xsl:element>
   </xsl:template>
 
   <!-- A newline in the JSON is a line break (<br/>). -->
@@ -170,5 +182,59 @@
     <geoLocationPolygon>
       <xsl:apply-templates select="fn:map/fn:map[@key = 'polygonPoint'], fn:map/fn:map[@key = 'inPolygonPoint']"/>
     </geoLocationPolygon>
+  </xsl:template>
+
+  <xsl:template match="fn:array[@key = 'fundingReferences']">
+    <fundingReferences>
+      <xsl:for-each select="fn:map">
+        <fundingReference>
+          <funderName>{fn:string[@key = 'funderName']}</funderName>
+          <xsl:if test="fn:*[@key = ('funderIdentifier', 'funderIdentifierType', 'schemeUri')]">
+            <funderIdentifier>
+              <xsl:apply-templates select="fn:*[@key = ('funderIdentifierType', 'schemeUri')]" mode="attribute"/>
+              <xsl:value-of select="fn:string[@key = 'funderIdentifier']"/>
+            </funderIdentifier>
+          </xsl:if>
+          <xsl:if test="fn:*[@key = ('awardNumber', 'awardUri', 'awardURI')]">
+            <awardNumber>
+              <xsl:apply-templates select="fn:*[@key = ('awardUri', 'awardURI')]" mode="attribute"/>
+              <xsl:value-of select="fn:string[@key = 'awardNumber']"/>
+            </awardNumber>
+          </xsl:if>
+          <xsl:if test="fn:*[@key = 'awardTitle']">
+            <awardTitle>{fn:string[@key = 'awardTitle']}</awardTitle>
+          </xsl:if>
+        </fundingReference>
+      </xsl:for-each>
+    </fundingReferences>
+  </xsl:template>
+
+  <!-- The identifier's object holds its attributes too, schemeURI under the XML's name, as DataCite writes it. -->
+  <xsl:template match="fn:array[@key = 'relatedItems']">
+    <relatedItems>
+      <xsl:for-each select="fn:map">
+        <relatedItem>
+          <xsl:apply-templates select="fn:*[@key = ('relatedItemType', 'relationType', 'relationTypeInformation')]" mode="attribute"/>
+          <xsl:for-each select="fn:map[@key = 'relatedItemIdentifier']">
+            <relatedItemIdentifier>
+              <xsl:apply-templates select="fn:*[@key != 'relatedItemIdentifier']" mode="attribute"/>
+              <xsl:value-of select="fn:string[@key = 'relatedItemIdentifier']"/>
+            </relatedItemIdentifier>
+          </xsl:for-each>
+          <xsl:apply-templates select="for $key in ('creators', 'titles') return fn:*[@key = $key]"/>
+          <xsl:variable name="item" select="."/>
+          <xsl:for-each select="'publicationYear', 'volume', 'issue', 'number', 'firstPage', 'lastPage', 'publisher', 'edition'">
+            <xsl:variable name="value" select="$item/fn:string[@key = current()]"/>
+            <xsl:if test="exists($value) or (. = 'number' and $item/fn:*[@key = 'numberType'])">
+              <xsl:element name="{.}">
+                <xsl:apply-templates select="$item/fn:*[@key = 'numberType'][current() = 'number']" mode="attribute"/>
+                <xsl:value-of select="if (. = 'publicationYear') then normalize-space($value) else $value"/>
+              </xsl:element>
+            </xsl:if>
+          </xsl:for-each>
+          <xsl:apply-templates select="fn:*[@key = 'contributors']"/>
+        </relatedItem>
+      </xsl:for-each>
+    </relatedItems>
   </xsl:template>
 </xsl:stylesheet>

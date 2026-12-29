@@ -43,7 +43,7 @@
   </xsl:template>
 
   <!-- An empty list (<subjects/>) is left out. -->
-  <xsl:template match="d:creators | d:titles | d:subjects | d:contributors | d:dates | d:relatedIdentifiers | d:descriptions | d:geoLocations">
+  <xsl:template match="d:creators | d:titles | d:subjects | d:contributors | d:dates | d:relatedIdentifiers | d:descriptions | d:geoLocations | d:alternateIdentifiers | d:sizes | d:formats | d:rightsList | d:fundingReferences | d:relatedItems">
     <xsl:if test="*">
       <fn:array key="{local-name()}">
         <xsl:apply-templates select="*"/>
@@ -120,7 +120,7 @@
   </xsl:template>
 
   <!-- An entry of a list: its text under the element's own name, and its attributes. -->
-  <xsl:template match="d:subject | d:date | d:relatedIdentifier">
+  <xsl:template match="d:subject | d:date | d:relatedIdentifier | d:alternateIdentifier | d:rights">
     <fn:map>
       <fn:string key="{local-name()}">{.}</fn:string>
       <xsl:apply-templates select="@*" mode="attribute"/>
@@ -172,6 +172,70 @@
 
   <xsl:template match="d:pointLongitude | d:pointLatitude | d:westBoundLongitude | d:eastBoundLongitude | d:southBoundLatitude | d:northBoundLatitude">
     <fn:number key="{local-name()}">{xs:double(normalize-space())}</fn:number>
+  </xsl:template>
+
+  <xsl:template match="d:language | d:version">
+    <fn:string key="{local-name()}">{.}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:size | d:format">
+    <fn:string>{.}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:fundingReference">
+    <fn:map>
+      <xsl:apply-templates select="*"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:funderName">
+    <fn:string key="funderName">{.}</fn:string>
+  </xsl:template>
+
+  <!-- An empty text next to attributes is left out: the attributes alone bring the element back. -->
+  <xsl:template match="d:funderIdentifier | d:awardNumber">
+    <xsl:if test="string() or not(@*)">
+      <fn:string key="{local-name()}">{.}</fn:string>
+    </xsl:if>
+    <xsl:apply-templates select="@*" mode="attribute"/>
+  </xsl:template>
+
+  <xsl:template match="d:awardTitle">
+    <fn:string key="awardTitle">{mts:text(., ())}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:relatedItem">
+    <fn:map>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+      <xsl:apply-templates select="*"/>
+    </fn:map>
+  </xsl:template>
+
+  <!-- As DataCite writes it: all attributes in the identifier's object, schemeURI with the XML's name. -->
+  <xsl:template match="d:relatedItemIdentifier">
+    <fn:map key="relatedItemIdentifier">
+      <xsl:if test="string() or not(@*)">
+        <fn:string key="relatedItemIdentifier">{.}</fn:string>
+      </xsl:if>
+      <xsl:for-each select="@*">
+        <fn:string key="{local-name()}">{.}</fn:string>
+      </xsl:for-each>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:relatedItem/d:publicationYear" priority="1">
+    <fn:string key="publicationYear">{normalize-space()}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:relatedItem/(d:volume | d:issue | d:firstPage | d:lastPage | d:publisher | d:edition)" priority="1">
+    <fn:string key="{local-name()}">{mts:text(., ())}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:relatedItem/d:number" priority="1">
+    <xsl:if test="string() or not(@*)">
+      <fn:string key="number">{.}</fn:string>
+    </xsl:if>
+    <xsl:apply-templates select="@*" mode="attribute"/>
   </xsl:template>
 
   <!-- The text of an element that the XSD leaves untyped, which allows any content. -->

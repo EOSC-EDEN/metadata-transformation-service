@@ -23,9 +23,29 @@ RECOMMENDED = (
     "descriptions",
     "geoLocations",
 )
-COVERED = REQUIRED + RECOMMENDED
+OTHER = (
+    "language",
+    "alternateIdentifiers",
+    "sizes",
+    "formats",
+    "version",
+    "rightsList",
+    "fundingReferences",
+    "relatedItems",
+)
+COVERED = REQUIRED + RECOMMENDED + OTHER
 # The properties in which the two sides of Invenio's full example describe the same.
-INVENIO_AGREES = REQUIRED + ("relatedIdentifiers", "descriptions", "geoLocations")
+INVENIO_AGREES = REQUIRED + (
+    "relatedIdentifiers",
+    "descriptions",
+    "geoLocations",
+    "language",
+    "alternateIdentifiers",
+    "sizes",
+    "formats",
+    "version",
+    "fundingReferences",
+)
 
 XML_NAMES = {"doi": "identifier", "types": "resourceType"}
 COORDINATES = {
@@ -181,23 +201,9 @@ def test_xml_that_json_cannot_hold_is_named(service, change, message):
     assert err.value.stage == "output_conversion"
 
 
-def test_properties_not_covered_yet_are_named(service, client):
-    with pytest.raises(TransformationError, match="resource/language"):
-        convert(service, FULL.read_text(), "xml", "json")
-    record = json.loads((INPUTS / "datacite-4.7.json").read_text())
-    record["language"] = "en"
-    response = client.post(
-        "/api/v1/transform",
-        json={
-            "metadata": json.dumps(record),
-            "source_schema": "datacite-4.7",
-            "target_schema": "datacite-4.7",
-            "input_format": "json",
-            "output_format": "xml",
-        },
-    )
-    assert response.status_code == 422
-    assert "'language' was unexpected" in response.json()["error"]["message"]
+def test_every_property_is_covered():
+    properties = {etree.QName(e).localname for e in etree.parse(FULL).getroot()}
+    assert properties == {XML_NAMES.get(p, p) for p in COVERED}
 
 
 def test_json_schema_and_xsd_agree_on_the_examples(service):
@@ -229,6 +235,20 @@ def test_json_schema_and_xsd_agree_on_the_examples(service):
                 {
                     "geoLocationPolygon": [{"polygonPoint": POINT}] * 4
                     + [{"inPolygonPoint": POINT}] * 2
+                }
+            ]
+        },
+        {"language": "en_GB"},
+        {"alternateIdentifiers": [{"alternateIdentifier": "12345"}]},
+        {"fundingReferences": [{"funderName": ""}]},
+        {"fundingReferences": [{"funderName": "Example", "funderIdentifier": "x"}]},
+        {"relatedItems": [{"relationType": "Cites"}]},
+        {
+            "relatedItems": [
+                {
+                    "relatedItemType": "Text",
+                    "relationType": "Cites",
+                    "numberType": "Page",
                 }
             ]
         },
@@ -299,6 +319,9 @@ def test_one_point_per_location(service):
 def test_invenio_spelling_is_read_with_a_warning(service):
     record = json.loads((INPUTS / "datacite-4.7.json").read_text()) | {
         "subjects": [{"subject": "Example", "valueURI": "https://example.org/s"}],
+        "fundingReferences": [
+            {"funderName": "Example", "awardURI": "https://example.org/award"}
+        ],
         "geoLocations": [
             {"geoLocationPoint": {"pointLongitude": "4.9", "pointLatitude": "52.37"}}
         ],
@@ -306,15 +329,74 @@ def test_invenio_spelling_is_read_with_a_warning(service):
     result = convert(service, json.dumps(record), "json", "xml")
     assert 'valueURI="https://example.org/s"' in result.metadata
     assert "<pointLatitude>52.37</pointLatitude>" in result.metadata
-    assert len(result.report["warnings"]) == 2
+    assert 'awardURI="https://example.org/award"' in result.metadata
+    assert len(result.report["warnings"]) == 3
     back = json.loads(convert(service, result.metadata, "xml", "json").metadata)
     assert back["subjects"] == [
         {"subject": "Example", "valueUri": "https://example.org/s"}
+    ]
+    assert back["fundingReferences"] == [
+        {"funderName": "Example", "awardUri": "https://example.org/award"}
     ]
     assert back["geoLocations"][0]["geoLocationPoint"] == {
         "pointLongitude": 4.9,
         "pointLatitude": 52.37,
     }
+
+
+def test_related_item_identifier_holds_its_attributes(service):
+    """As DataCite writes it: the scheme attributes in the identifier's object."""
+    record = json.loads((INPUTS / "datacite-4.7.json").read_text()) | {
+        "relatedItems": [
+            {
+                "relatedItemType": "Dataset",
+                "relationType": "HasMetadata",
+                "relatedItemIdentifier": {
+                    "relatedItemIdentifier": "10.1234/example",
+                    "relatedItemIdentifierType": "DOI",
+                    "relatedMetadataScheme": "DDI-L",
+                    "schemeURI": "https://ddialliance.org/",
+                    "schemeType": "XSD",
+                },
+                "titles": [{"title": "Example"}],
+            }
+        ]
+    }
+    xml = convert(service, json.dumps(record), "json", "xml").metadata
+    identifier = etree.fromstring(xml.encode()).find(".//{*}relatedItemIdentifier")
+    assert identifier.get("schemeURI") == "https://ddialliance.org/"
+    assert identifier.get("relatedMetadataScheme") == "DDI-L"
+    back = json.loads(convert(service, xml, "xml", "json").metadata)
+    assert back["relatedItems"] == record["relatedItems"]
+    # Invenio's library puts them on the item, which the JSON Schema refuses.
+    item = record["relatedItems"][0]
+    item |= {"schemeUri": item["relatedItemIdentifier"].pop("schemeURI")}
+    valid, _ = verdicts(service, "datacite-4.7", json.dumps(record), "json")
+    assert not valid
+
+
+def test_empty_text_next_to_attributes_is_left_out(service):
+    """The attributes alone bring the element back, so the JSON needs no empty text."""
+    changes = {
+        "fundingReferences": [
+            {"funderName": "Example", "awardUri": "https://example.org/award"}
+        ],
+        "relatedItems": [
+            {
+                "relatedItemType": "Text",
+                "relationType": "IsPublishedIn",
+                "relatedItemIdentifier": {"relatedItemIdentifierType": "ISSN"},
+                "titles": [{"title": "Example"}],
+                "numberType": "Other",
+            }
+        ],
+    }
+    record = json.loads((INPUTS / "datacite-4.7.json").read_text()) | changes
+    xml = convert(service, json.dumps(record), "json", "xml").metadata
+    for element in ("awardNumber", "relatedItemIdentifier", "number"):
+        assert etree.fromstring(xml.encode()).find(f".//{{*}}{element}").text is None
+    back = json.loads(convert(service, xml, "xml", "json").metadata)
+    assert {key: back[key] for key in changes} == changes
 
 
 def test_invenio_example_converts_into_its_counterpart(service):
@@ -330,3 +412,20 @@ def test_invenio_example_converts_into_its_counterpart(service):
     assert to_json == without_empty_lists(record) | SCHEMA_VERSION
     # The same elements after the root and the identifier.
     assert semantic_xml(to_xml)[2:] == semantic_xml(xml)[2:]
+
+
+def test_invenio_related_item_example_converts_both_ways(service):
+    """Invenio's related item example is one record on both sides."""
+    stem = INVENIO / "datacite-example-relateditem1-v4"
+    xml = stem.with_suffix(".xml").read_text()
+    record = json.loads(stem.with_suffix(".json").read_text())
+    to_xml = convert(service, json.dumps(record), "json", "xml")
+    assert semantic_xml(to_xml.metadata)[2:] == semantic_xml(xml)[2:]
+    assert all("REST API field" in w for w in to_xml.report["warnings"])
+    to_json = json.loads(convert(service, xml, "xml", "json").metadata)
+    # DOIs are case-insensitive, and Invenio writes the two in another case.
+    assert to_json.pop("doi").lower() == record.pop("doi")
+    rest = ("prefix", "suffix", "url", "container")
+    assert to_json == without_empty_lists(
+        {k: v for k, v in record.items() if k not in rest}
+    )

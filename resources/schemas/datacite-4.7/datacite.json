@@ -276,6 +276,252 @@
         "additionalProperties": false
       }
     },
+    "language": {
+      "type": "string",
+      "pattern": "^\\s*[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*\\s*$"
+    },
+    "alternateIdentifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alternateIdentifier": {
+            "type": "string"
+          },
+          "alternateIdentifierType": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "alternateIdentifierType"
+        ]
+      }
+    },
+    "sizes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "type": "string"
+    },
+    "rightsList": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rights": {
+            "type": "string"
+          },
+          "rightsUri": {
+            "type": "string"
+          },
+          "rightsIdentifier": {
+            "type": "string"
+          },
+          "rightsIdentifierScheme": {
+            "type": "string"
+          },
+          "schemeUri": {
+            "type": "string"
+          },
+          "lang": {
+            "$ref": "#/$defs/lang"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fundingReferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "funderName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "funderIdentifier": {
+            "type": "string"
+          },
+          "funderIdentifierType": {
+            "$ref": "#/$defs/funderIdentifierType"
+          },
+          "schemeUri": {
+            "type": "string"
+          },
+          "awardNumber": {
+            "type": "string"
+          },
+          "awardUri": {
+            "type": "string"
+          },
+          "awardURI": {
+            "type": "string",
+            "$comment": "InvenioRDM's spelling of awardUri"
+          },
+          "awardTitle": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "funderName"
+        ],
+        "dependentRequired": {
+          "funderIdentifier": [
+            "funderIdentifierType"
+          ],
+          "schemeUri": [
+            "funderIdentifierType"
+          ]
+        },
+        "not": {
+          "required": [
+            "awardUri",
+            "awardURI"
+          ]
+        }
+      }
+    },
+    "relatedItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "relatedItemType": {
+            "$ref": "#/$defs/resourceTypeGeneral"
+          },
+          "relationType": {
+            "$ref": "#/$defs/relationType"
+          },
+          "relationTypeInformation": {
+            "type": "string"
+          },
+          "relatedItemIdentifier": {
+            "type": "object",
+            "properties": {
+              "relatedItemIdentifier": {
+                "type": "string"
+              },
+              "relatedItemIdentifierType": {
+                "$ref": "#/$defs/relatedIdentifierType"
+              },
+              "relatedMetadataScheme": {
+                "type": "string"
+              },
+              "schemeURI": {
+                "type": "string"
+              },
+              "schemeType": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "nameType": {
+                  "$ref": "#/$defs/nameType"
+                },
+                "lang": {
+                  "$ref": "#/$defs/lang"
+                },
+                "givenName": {
+                  "type": "string"
+                },
+                "familyName": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "titles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/title"
+            }
+          },
+          "publicationYear": {
+            "$ref": "#/$defs/year"
+          },
+          "volume": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "numberType": {
+            "$ref": "#/$defs/numberType"
+          },
+          "firstPage": {
+            "type": "string"
+          },
+          "lastPage": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "edition": {
+            "type": "string"
+          },
+          "contributors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contributorType": {
+                  "$ref": "#/$defs/contributorType"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nameType": {
+                  "$ref": "#/$defs/nameType"
+                },
+                "lang": {
+                  "$ref": "#/$defs/lang"
+                },
+                "givenName": {
+                  "type": "string"
+                },
+                "familyName": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "contributorType"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "relatedItemType",
+          "relationType"
+        ]
+      }
+    },
     "schemaVersion": {
       "const": "http://datacite.org/schema/kernel-4"
     },
@@ -489,6 +735,23 @@
         "SeriesInformation",
         "TableOfContents",
         "TechnicalInfo",
+        "Other"
+      ]
+    },
+    "funderIdentifierType": {
+      "enum": [
+        "ISNI",
+        "GRID",
+        "ROR",
+        "Crossref Funder ID",
+        "Other"
+      ]
+    },
+    "numberType": {
+      "enum": [
+        "Article",
+        "Chapter",
+        "Report",
         "Other"
       ]
     },
