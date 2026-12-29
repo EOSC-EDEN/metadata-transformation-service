@@ -65,6 +65,217 @@
         "resourceTypeGeneral"
       ]
     },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "subjectScheme": {
+            "type": "string"
+          },
+          "schemeUri": {
+            "type": "string"
+          },
+          "valueUri": {
+            "type": "string"
+          },
+          "valueURI": {
+            "type": "string",
+            "$comment": "InvenioRDM's spelling of valueUri"
+          },
+          "classificationCode": {
+            "type": "string"
+          },
+          "lang": {
+            "$ref": "#/$defs/lang"
+          }
+        },
+        "additionalProperties": false,
+        "not": {
+          "required": [
+            "valueUri",
+            "valueURI"
+          ]
+        }
+      }
+    },
+    "contributors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contributor"
+      }
+    },
+    "dates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "dateType": {
+            "$ref": "#/$defs/dateType"
+          },
+          "dateInformation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "dateType"
+        ]
+      }
+    },
+    "relatedIdentifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "relatedIdentifier": {
+            "type": "string"
+          },
+          "relatedIdentifierType": {
+            "$ref": "#/$defs/relatedIdentifierType"
+          },
+          "relationType": {
+            "$ref": "#/$defs/relationType"
+          },
+          "relationTypeInformation": {
+            "type": "string"
+          },
+          "resourceTypeGeneral": {
+            "$ref": "#/$defs/resourceTypeGeneral"
+          },
+          "relatedMetadataScheme": {
+            "type": "string"
+          },
+          "schemeUri": {
+            "type": "string"
+          },
+          "schemeType": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "relatedIdentifierType",
+          "relationType"
+        ]
+      }
+    },
+    "descriptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "descriptionType": {
+            "$ref": "#/$defs/descriptionType"
+          },
+          "lang": {
+            "$ref": "#/$defs/lang"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "descriptionType"
+        ]
+      }
+    },
+    "geoLocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "geoLocationPlace": {
+            "type": "string"
+          },
+          "geoLocationPoint": {
+            "$ref": "#/$defs/point"
+          },
+          "geoLocationBox": {
+            "type": "object",
+            "properties": {
+              "westBoundLongitude": {
+                "$ref": "#/$defs/longitude"
+              },
+              "eastBoundLongitude": {
+                "$ref": "#/$defs/longitude"
+              },
+              "southBoundLatitude": {
+                "$ref": "#/$defs/latitude"
+              },
+              "northBoundLatitude": {
+                "$ref": "#/$defs/latitude"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "westBoundLongitude",
+              "eastBoundLongitude",
+              "southBoundLatitude",
+              "northBoundLatitude"
+            ]
+          },
+          "geoLocationPolygon": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "polygonPoint": {
+                      "$ref": "#/$defs/point"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "polygonPoint"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "inPolygonPoint": {
+                      "$ref": "#/$defs/point"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "inPolygonPoint"
+                  ]
+                }
+              ]
+            },
+            "allOf": [
+              {
+                "contains": {
+                  "required": [
+                    "polygonPoint"
+                  ]
+                },
+                "minContains": 4
+              },
+              {
+                "contains": {
+                  "required": [
+                    "inPolygonPoint"
+                  ]
+                },
+                "minContains": 0,
+                "maxContains": 1
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "schemaVersion": {
       "const": "http://datacite.org/schema/kernel-4"
     },
@@ -159,6 +370,128 @@
         "Other"
       ]
     },
+    "contributorType": {
+      "enum": [
+        "ContactPerson",
+        "DataCollector",
+        "DataCurator",
+        "DataManager",
+        "Distributor",
+        "Editor",
+        "HostingInstitution",
+        "Other",
+        "Producer",
+        "ProjectLeader",
+        "ProjectManager",
+        "ProjectMember",
+        "RegistrationAgency",
+        "RegistrationAuthority",
+        "RelatedPerson",
+        "ResearchGroup",
+        "RightsHolder",
+        "Researcher",
+        "Sponsor",
+        "Supervisor",
+        "Translator",
+        "WorkPackageLeader"
+      ]
+    },
+    "dateType": {
+      "enum": [
+        "Accepted",
+        "Available",
+        "Collected",
+        "Copyrighted",
+        "Coverage",
+        "Created",
+        "Issued",
+        "Other",
+        "Submitted",
+        "Updated",
+        "Valid",
+        "Withdrawn"
+      ]
+    },
+    "relatedIdentifierType": {
+      "enum": [
+        "ARK",
+        "arXiv",
+        "bibcode",
+        "CSTR",
+        "DOI",
+        "EAN13",
+        "EISSN",
+        "Handle",
+        "IGSN",
+        "ISBN",
+        "ISSN",
+        "ISTC",
+        "LISSN",
+        "LSID",
+        "PMID",
+        "PURL",
+        "RAiD",
+        "RRID",
+        "SWHID",
+        "UPC",
+        "URL",
+        "URN",
+        "w3id"
+      ]
+    },
+    "relationType": {
+      "enum": [
+        "IsCitedBy",
+        "Cites",
+        "IsSupplementTo",
+        "IsSupplementedBy",
+        "IsContinuedBy",
+        "Continues",
+        "IsNewVersionOf",
+        "IsPreviousVersionOf",
+        "IsPartOf",
+        "HasPart",
+        "IsPublishedIn",
+        "IsReferencedBy",
+        "References",
+        "IsDocumentedBy",
+        "Documents",
+        "IsCompiledBy",
+        "Compiles",
+        "IsVariantFormOf",
+        "IsOriginalFormOf",
+        "IsIdenticalTo",
+        "HasMetadata",
+        "IsMetadataFor",
+        "Reviews",
+        "IsReviewedBy",
+        "IsDerivedFrom",
+        "IsSourceOf",
+        "Describes",
+        "IsDescribedBy",
+        "HasVersion",
+        "IsVersionOf",
+        "Requires",
+        "IsRequiredBy",
+        "Obsoletes",
+        "IsObsoletedBy",
+        "Collects",
+        "IsCollectedBy",
+        "HasTranslation",
+        "IsTranslationOf",
+        "Other"
+      ]
+    },
+    "descriptionType": {
+      "enum": [
+        "Abstract",
+        "Methods",
+        "SeriesInformation",
+        "TableOfContents",
+        "TechnicalInfo",
+        "Other"
+      ]
+    },
     "nameIdentifier": {
       "type": "object",
       "properties": {
@@ -240,6 +573,93 @@
         }
       },
       "additionalProperties": false
+    },
+    "contributor": {
+      "type": "object",
+      "properties": {
+        "contributorType": {
+          "$ref": "#/$defs/contributorType"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nameType": {
+          "$ref": "#/$defs/nameType"
+        },
+        "lang": {
+          "$ref": "#/$defs/lang"
+        },
+        "givenName": {
+          "type": "string"
+        },
+        "familyName": {
+          "type": "string"
+        },
+        "nameIdentifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nameIdentifier"
+          }
+        },
+        "affiliation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/affiliation"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contributorType",
+        "name"
+      ]
+    },
+    "coordinate": {
+      "$comment": "InvenioRDM writes coordinates as strings; MTS accepts them with a warning.",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?\\s*$"
+        }
+      ]
+    },
+    "longitude": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/coordinate"
+        }
+      ],
+      "minimum": -180,
+      "maximum": 180
+    },
+    "latitude": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/coordinate"
+        }
+      ],
+      "minimum": -90,
+      "maximum": 90
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "pointLongitude": {
+          "$ref": "#/$defs/longitude"
+        },
+        "pointLatitude": {
+          "$ref": "#/$defs/latitude"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pointLongitude",
+        "pointLatitude"
+      ]
     }
   }
 }

@@ -14,9 +14,18 @@ FULL = INPUTS / "datacite-full-4.7.xml"
 INVENIO = ROOT / "tests/data/invenio"
 
 # The properties the converters cover, as JSON keys.
-COVERED = ("doi", "creators", "titles", "publisher", "publicationYear", "types")
+REQUIRED = ("doi", "creators", "titles", "publisher", "publicationYear", "types")
+RECOMMENDED = (
+    "subjects",
+    "contributors",
+    "dates",
+    "relatedIdentifiers",
+    "descriptions",
+    "geoLocations",
+)
+COVERED = REQUIRED + RECOMMENDED
 # The properties in which the two sides of Invenio's full example describe the same.
-INVENIO_AGREES = COVERED
+INVENIO_AGREES = REQUIRED + ("relatedIdentifiers", "descriptions", "geoLocations")
 
 XML_NAMES = {"doi": "identifier", "types": "resourceType"}
 COORDINATES = {
@@ -28,6 +37,7 @@ COORDINATES = {
     "northBoundLatitude",
 }
 XSI = "{http://www.w3.org/2001/XMLSchema-instance}"
+POINT = {"pointLongitude": 4.9, "pointLatitude": 52.37}
 SCHEMA_VERSION = {"schemaVersion": "http://datacite.org/schema/kernel-4"}
 
 
@@ -172,10 +182,10 @@ def test_xml_that_json_cannot_hold_is_named(service, change, message):
 
 
 def test_properties_not_covered_yet_are_named(service, client):
-    with pytest.raises(TransformationError, match="resource/subjects"):
+    with pytest.raises(TransformationError, match="resource/language"):
         convert(service, FULL.read_text(), "xml", "json")
     record = json.loads((INPUTS / "datacite-4.7.json").read_text())
-    record["subjects"] = [{"subject": "Example Subject"}]
+    record["language"] = "en"
     response = client.post(
         "/api/v1/transform",
         json={
@@ -187,7 +197,7 @@ def test_properties_not_covered_yet_are_named(service, client):
         },
     )
     assert response.status_code == 422
-    assert "'subjects' was unexpected" in response.json()["error"]["message"]
+    assert "'language' was unexpected" in response.json()["error"]["message"]
 
 
 def test_json_schema_and_xsd_agree_on_the_examples(service):
@@ -206,6 +216,22 @@ def test_json_schema_and_xsd_agree_on_the_examples(service):
         {"doi": ""},
         {"creators": [{"name": "Example", "nameType": "Robot"}]},
         {"creators": [{"name": "Example", "lang": "not a language"}]},
+        {"contributors": [{"name": "Example"}]},
+        {"contributors": [{"contributorType": "Editor", "name": ""}]},
+        {"dates": [{"date": "2026"}]},
+        {"relatedIdentifiers": [{"relatedIdentifier": "x", "relationType": "Cites"}]},
+        {"descriptions": [{"description": "Example", "descriptionType": "Summary"}]},
+        {"geoLocations": [{"geoLocationPoint": {"pointLongitude": 5}}]},
+        {"geoLocations": [{"geoLocationPoint": POINT | {"pointLatitude": 91}}]},
+        {"geoLocations": [{"geoLocationPolygon": [{"polygonPoint": POINT}] * 3}]},
+        {
+            "geoLocations": [
+                {
+                    "geoLocationPolygon": [{"polygonPoint": POINT}] * 4
+                    + [{"inPolygonPoint": POINT}] * 2
+                }
+            ]
+        },
     ],
     ids=str,
 )
@@ -215,6 +241,80 @@ def test_json_schema_is_as_strict_as_the_xsd(service, change):
         False,
         False,
     )
+
+
+def test_vocabulary_of_datacite_4_6_and_4_7(service):
+    record = json.loads((INPUTS / "datacite-4.7.json").read_text()) | {
+        "types": {"resourceTypeGeneral": "Poster"},
+        "contributors": [{"contributorType": "Translator", "name": "Example"}],
+        "dates": [{"date": "2026", "dateType": "Coverage"}],
+        "relatedIdentifiers": [
+            {
+                "relatedIdentifier": "https://example.org/raid",
+                "relatedIdentifierType": "RAiD",
+                "relationType": "HasTranslation",
+                "resourceTypeGeneral": "Project",
+            },
+            {
+                "relatedIdentifier": "10.1234/other",
+                "relatedIdentifierType": "DOI",
+                "relationType": "Other",
+                "relationTypeInformation": "Was inspired by",
+            },
+        ],
+    }
+    assert verdicts(service, "datacite-4.7", json.dumps(record), "json") == (True, True)
+
+
+def test_line_breaks_in_descriptions(service):
+    xml = FULL.read_text().replace(">Example Abstract<", ">First line<br/>Second line<")
+    record = json.loads(convert(service, keep(xml, COVERED), "xml", "json").metadata)
+    assert record["descriptions"][0]["description"] == "First line\nSecond line"
+    back = convert(service, json.dumps(record), "json", "xml").metadata
+    assert "First line<br/>Second line" in back
+
+
+def test_whitespace_in_descriptions_is_one_space(service):
+    xml = FULL.read_text().replace(
+        ">Example Abstract<", ">\n    Spread over\n    two lines\n  <"
+    )
+    record = json.loads(convert(service, keep(xml, COVERED), "xml", "json").metadata)
+    assert record["descriptions"][0]["description"] == "Spread over two lines"
+
+
+def test_one_point_per_location(service):
+    point = (
+        "<geoLocationPoint><pointLongitude>1</pointLongitude>"
+        "<pointLatitude>2</pointLatitude></geoLocationPoint>"
+    )
+    xml = keep(FULL.read_text(), COVERED).replace(
+        "<geoLocationPlace>", point + "<geoLocationPlace>", 1
+    )
+    with pytest.raises(
+        TransformationError, match="one geoLocationPoint per geoLocation, not 2"
+    ):
+        convert(service, xml, "xml", "json")
+
+
+def test_invenio_spelling_is_read_with_a_warning(service):
+    record = json.loads((INPUTS / "datacite-4.7.json").read_text()) | {
+        "subjects": [{"subject": "Example", "valueURI": "https://example.org/s"}],
+        "geoLocations": [
+            {"geoLocationPoint": {"pointLongitude": "4.9", "pointLatitude": "52.37"}}
+        ],
+    }
+    result = convert(service, json.dumps(record), "json", "xml")
+    assert 'valueURI="https://example.org/s"' in result.metadata
+    assert "<pointLatitude>52.37</pointLatitude>" in result.metadata
+    assert len(result.report["warnings"]) == 2
+    back = json.loads(convert(service, result.metadata, "xml", "json").metadata)
+    assert back["subjects"] == [
+        {"subject": "Example", "valueUri": "https://example.org/s"}
+    ]
+    assert back["geoLocations"][0]["geoLocationPoint"] == {
+        "pointLongitude": 4.9,
+        "pointLatitude": 52.37,
+    }
 
 
 def test_invenio_example_converts_into_its_counterpart(service):

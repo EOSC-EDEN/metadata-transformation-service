@@ -13,7 +13,7 @@
   <xsl:param name="json-text"/>
 
   <!-- The order of the properties in the XML; the XSD allows any. -->
-  <xsl:variable name="properties" select="'creators', 'titles', 'publisher', 'publicationYear', 'types'"/>
+  <xsl:variable name="properties" select="'creators', 'titles', 'publisher', 'publicationYear', 'types', 'subjects', 'contributors', 'dates', 'relatedIdentifiers', 'descriptions', 'geoLocations'"/>
 
   <xsl:template name="main">
     <xsl:apply-templates select="json-to-xml($json-text)/fn:map"/>
@@ -23,6 +23,12 @@
     <xsl:for-each select="fn:*[@key = ('prefix', 'suffix', 'url', 'container', 'event')]">
       <xsl:message>Ignored the DataCite REST API field {@key}: it has no place in the XML.</xsl:message>
     </xsl:for-each>
+    <xsl:for-each select="distinct-values(.//fn:*[@key = 'valueURI']/@key)">
+      <xsl:message>Read InvenioRDM's {.} as {replace(., 'URI$', 'Uri')}, the DataCite JSON name.</xsl:message>
+    </xsl:for-each>
+    <xsl:if test=".//fn:string[@key = ('pointLongitude', 'pointLatitude', 'westBoundLongitude', 'eastBoundLongitude', 'southBoundLatitude', 'northBoundLatitude')]">
+      <xsl:message>Read coordinates written as text (as InvenioRDM does) as numbers.</xsl:message>
+    </xsl:if>
     <xsl:variable name="doi" select="string(fn:string[@key = 'doi'])"/>
     <xsl:if test="fn:string[@key = ('prefix', 'suffix')] and lower-case($doi) != lower-case(fn:string[@key = 'prefix'] || '/' || fn:string[@key = 'suffix'])">
       <xsl:message terminate="yes">prefix and suffix don't match doi {$doi}</xsl:message>
@@ -33,23 +39,28 @@
     </resource>
   </xsl:template>
 
+  <!-- An empty list, as InvenioRDM writes ("subjects": []), is no element at all. -->
+  <xsl:template match="fn:array[empty(*)]" priority="2"/>
+
   <!-- JSON keys become attributes of the same name, except lang (xml:lang) and ...Uri (...URI). -->
   <xsl:template match="fn:*" mode="attribute">
     <xsl:attribute name="{if (@key = 'lang') then 'xml:lang' else replace(@key, 'Uri$', 'URI')}" select="string(.)"/>
   </xsl:template>
 
-  <xsl:template match="fn:array[@key = 'creators']">
-    <creators>
+  <xsl:template match="fn:array[@key = ('creators', 'contributors')]">
+    <xsl:variable name="entry" select="replace(@key, 's$', '')"/>
+    <xsl:element name="{@key}">
       <xsl:for-each select="fn:map">
-        <creator>
-          <creatorName>
+        <xsl:element name="{$entry}">
+          <xsl:apply-templates select="fn:*[@key = 'contributorType']" mode="attribute"/>
+          <xsl:element name="{$entry}Name">
             <xsl:apply-templates select="fn:*[@key = ('nameType', 'lang')]" mode="attribute"/>
             <xsl:value-of select="fn:string[@key = 'name']"/>
-          </creatorName>
+          </xsl:element>
           <xsl:apply-templates select="for $key in ('givenName', 'familyName', 'nameIdentifiers', 'affiliation') return fn:*[@key = $key]"/>
-        </creator>
+        </xsl:element>
       </xsl:for-each>
-    </creators>
+    </xsl:element>
   </xsl:template>
 
   <xsl:template match="fn:string[@key = ('givenName', 'familyName')]">
@@ -74,7 +85,7 @@
     </xsl:for-each>
   </xsl:template>
 
-  <xsl:template match="fn:array[@key = 'titles']">
+  <xsl:template match="fn:array[@key = 'titles']" priority="1">
     <titles>
       <xsl:for-each select="fn:map">
         <title>
@@ -101,5 +112,63 @@
       <xsl:apply-templates select="fn:*[@key = 'resourceTypeGeneral']" mode="attribute"/>
       <xsl:value-of select="fn:string[@key = 'resourceType']"/>
     </resourceType>
+  </xsl:template>
+
+  <!-- A list whose entries hold their text under the entry's own name, and attributes. -->
+  <xsl:template match="fn:array[@key = ('subjects', 'dates', 'relatedIdentifiers')]">
+    <xsl:variable name="entry" select="replace(@key, 's$', '')"/>
+    <xsl:element name="{@key}">
+      <xsl:for-each select="fn:map">
+        <xsl:element name="{$entry}">
+          <xsl:apply-templates select="fn:*[@key != $entry]" mode="attribute"/>
+          <xsl:value-of select="fn:string[@key = $entry]"/>
+        </xsl:element>
+      </xsl:for-each>
+    </xsl:element>
+  </xsl:template>
+
+  <!-- A newline in the JSON is a line break (<br/>). -->
+  <xsl:template match="fn:array[@key = 'descriptions']">
+    <descriptions>
+      <xsl:for-each select="fn:map">
+        <description>
+          <xsl:apply-templates select="fn:*[@key != 'description']" mode="attribute"/>
+          <xsl:for-each select="tokenize(fn:string[@key = 'description'], '&#10;')">
+            <xsl:if test="position() > 1"><br/></xsl:if>
+            <xsl:value-of select="."/>
+          </xsl:for-each>
+        </description>
+      </xsl:for-each>
+    </descriptions>
+  </xsl:template>
+
+  <xsl:template match="fn:array[@key = 'geoLocations']">
+    <geoLocations>
+      <xsl:for-each select="fn:map">
+        <geoLocation>
+          <xsl:apply-templates select="for $key in ('geoLocationPlace', 'geoLocationPoint', 'geoLocationBox', 'geoLocationPolygon') return fn:*[@key = $key]"/>
+        </geoLocation>
+      </xsl:for-each>
+    </geoLocations>
+  </xsl:template>
+
+  <xsl:template match="fn:string[@key = 'geoLocationPlace']">
+    <geoLocationPlace>{.}</geoLocationPlace>
+  </xsl:template>
+
+  <!-- In the order of DataCite's examples; the XSD allows any. -->
+  <xsl:template match="fn:map[@key = ('geoLocationPoint', 'geoLocationBox', 'polygonPoint', 'inPolygonPoint')]">
+    <xsl:element name="{@key}">
+      <xsl:for-each select="for $key in ('pointLatitude', 'pointLongitude', 'westBoundLongitude', 'eastBoundLongitude', 'southBoundLatitude', 'northBoundLatitude') return *[@key = $key]">
+        <xsl:element name="{@key}">{normalize-space()}</xsl:element>
+      </xsl:for-each>
+    </xsl:element>
+  </xsl:template>
+
+  <!-- The XSD wants the polygon's inner point last. -->
+  <xsl:template match="fn:array[@key = 'geoLocationPolygon']">
+    <geoLocationPolygon>
+      <xsl:apply-templates select="fn:map/fn:map[@key = 'polygonPoint'], fn:map/fn:map[@key = 'inPolygonPoint']"/>
+    </geoLocationPolygon>
   </xsl:template>
 </xsl:stylesheet>

@@ -42,16 +42,19 @@
     <fn:string key="doi">{.}</fn:string>
   </xsl:template>
 
-  <xsl:template match="d:creators | d:titles">
-    <fn:array key="{local-name()}">
-      <xsl:apply-templates select="*"/>
-    </fn:array>
+  <!-- An empty list (<subjects/>) is left out. -->
+  <xsl:template match="d:creators | d:titles | d:subjects | d:contributors | d:dates | d:relatedIdentifiers | d:descriptions | d:geoLocations">
+    <xsl:if test="*">
+      <fn:array key="{local-name()}">
+        <xsl:apply-templates select="*"/>
+      </fn:array>
+    </xsl:if>
   </xsl:template>
 
-  <xsl:template match="d:creator">
+  <xsl:template match="d:creator | d:contributor">
     <fn:map>
       <xsl:apply-templates select="@*" mode="attribute"/>
-      <xsl:apply-templates select="d:creatorName | d:givenName | d:familyName"/>
+      <xsl:apply-templates select="d:creatorName | d:contributorName | d:givenName | d:familyName"/>
       <xsl:if test="d:nameIdentifier">
         <fn:array key="nameIdentifiers">
           <xsl:apply-templates select="d:nameIdentifier"/>
@@ -65,7 +68,7 @@
     </fn:map>
   </xsl:template>
 
-  <xsl:template match="d:creatorName">
+  <xsl:template match="d:creatorName | d:contributorName">
     <fn:string key="name">{.}</fn:string>
     <xsl:apply-templates select="@*" mode="attribute"/>
   </xsl:template>
@@ -114,6 +117,61 @@
       </xsl:if>
       <xsl:apply-templates select="@*" mode="attribute"/>
     </fn:map>
+  </xsl:template>
+
+  <!-- An entry of a list: its text under the element's own name, and its attributes. -->
+  <xsl:template match="d:subject | d:date | d:relatedIdentifier">
+    <fn:map>
+      <fn:string key="{local-name()}">{.}</fn:string>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <!-- A line break (<br/>) is a newline in the JSON; other whitespace is one space. -->
+  <xsl:template match="d:description">
+    <xsl:variable name="text" select="string-join(node() ! (if (self::d:br) then '&#10;' else replace(., '\s+', ' ')))"/>
+    <fn:map>
+      <fn:string key="description">{replace(replace($text, ' ?&#10; ?', '&#10;'), '^ | $', '')}</fn:string>
+      <xsl:apply-templates select="@*" mode="attribute"/>
+    </fn:map>
+  </xsl:template>
+
+  <!-- The JSON holds one place, point, box and polygon per location. -->
+  <xsl:template match="d:geoLocation">
+    <xsl:for-each-group select="*" group-by="local-name()">
+      <xsl:if test="count(current-group()) > 1">
+        <xsl:message terminate="yes">DataCite JSON holds one {current-grouping-key()} per geoLocation, not {count(current-group())}</xsl:message>
+      </xsl:if>
+    </xsl:for-each-group>
+    <fn:map>
+      <xsl:apply-templates select="*"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:geoLocationPlace">
+    <fn:string key="geoLocationPlace">{mts:text(., ())}</fn:string>
+  </xsl:template>
+
+  <xsl:template match="d:geoLocationPoint | d:geoLocationBox">
+    <fn:map key="{local-name()}">
+      <xsl:apply-templates select="*"/>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template match="d:geoLocationPolygon">
+    <fn:array key="geoLocationPolygon">
+      <xsl:for-each select="*">
+        <fn:map>
+          <fn:map key="{local-name()}">
+            <xsl:apply-templates select="*"/>
+          </fn:map>
+        </fn:map>
+      </xsl:for-each>
+    </fn:array>
+  </xsl:template>
+
+  <xsl:template match="d:pointLongitude | d:pointLatitude | d:westBoundLongitude | d:eastBoundLongitude | d:southBoundLatitude | d:northBoundLatitude">
+    <fn:number key="{local-name()}">{xs:double(normalize-space())}</fn:number>
   </xsl:template>
 
   <!-- The text of an element that the XSD leaves untyped, which allows any content. -->
