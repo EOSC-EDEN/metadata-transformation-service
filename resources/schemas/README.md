@@ -33,3 +33,11 @@ The schema in `datacite-4.7/` and its includes are from
 https://schema.datacite.org/meta/kernel-4.7/metadata.xsd .
 The full 4.7 input fixture is from
 https://schema.datacite.org/meta/kernel-4.7/example/datacite-example-full-v4.xml .
+`examples/inputs/datacite-full-4.7.json` is that record converted by MTS.
+
+`datacite-4.7/datacite.json` is a project-authored JSON Schema for DataCite's own
+JSON (the DataCite REST API attributes, as InvenioRDM exports them). It is based
+on the DataCite 4.5 JSON Schema of inveniosoftware/datacite
+(https://github.com/inveniosoftware/datacite/blob/master/datacite/schemas/datacite-v4.5.json,
+Copyright CERN and others, Revised BSD License), with the 4.6 and 4.7 vocabulary
+added and its rules aligned with the 4.7 XSD: nothing stricter or looser.

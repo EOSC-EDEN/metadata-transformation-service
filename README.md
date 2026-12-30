@@ -174,6 +174,8 @@ installing the wheel elsewhere. All schemas are loaded locally, without runtime 
 * OAI-DC XML → DataCite 4.1 XML.
 * DataCite 4.1 XML → a **minimal, Invenio-shaped JSON profile**.
 * DataCite ↔ Dublin Core with XML → JSON, JSON → XML, and JSON → JSON.
+* DataCite 4.7 XML ↔ **DataCite's own JSON** (the DataCite REST API attributes, as InvenioRDM exports
+  them), covering the whole kernel. See [the catalog reference](docs/reference/catalog.md#datacite-47-json).
 
 See [docs/how-to/datacite-dublin-core.md](docs/how-to/datacite-dublin-core.md) for commands and `examples/combinations.json` for all
 additional examples. Run `python examples/transform.py` to generate all outputs.
@@ -187,10 +189,10 @@ nested objects, numbers, nulls and empty arrays are rejected.
 Per-value XML language annotations are omitted with a transformation warning.
 The `language` element describes the resource language and is not inferred from
 those annotations. This representation is not JSON-LD or a mandated DCMI JSON
-encoding. DataCite JSON keeps its separate, documented minimal representation.
+encoding. DataCite 4.1 JSON keeps its separate, documented minimal representation.
 
-The XML schema is pinned to 4.1 to match the user's reference example, not to
-claim that 4.1 is the newest DataCite version. The JSON profile follows the
+The DataCite 4.1 XML schema is there to match the user's reference example, not to
+claim that 4.1 is the newest DataCite version. Its JSON profile follows the
 identifier, creators, titles, publisher, publicationYear and resourceType
 shapes in the linked Invenio example. It is **not the full Invenio or official
 DataCite JSON schema**, and does not accept their full examples. The converter
@@ -226,7 +228,7 @@ Crosswalks follow an XML → XML execution convention. Their catalog entries con
 no format fields, and their names contain no serialization formats. Selection
 uses the schema pair and optional ID, not the API request's formats.
 
-Four separate converters handle XML ↔ JSON within each schema. They are listed
+Six separate converters handle XML ↔ JSON within each schema. They are listed
 under `converters` in the catalog and live in `resources/converters/`. A request
 may use one input converter, the schema crosswalk, and one output converter.
 All four XML/JSON combinations use the same crosswalk ID per schema direction.
