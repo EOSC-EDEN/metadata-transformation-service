@@ -54,7 +54,9 @@ class TransformOptions(BaseModel):
     crosswalk_id: NonEmptyStr | None = Field(
         None,
         description=(
-            "Crosswalk to use. Omit it to let MTS choose; an ambiguous choice fails."
+            "ID of the crosswalk to run (see /api/v1/crosswalks). Required when "
+            "source_schema and target_schema differ; leave it out when they're the "
+            "same."
         ),
         examples=["datacite-to-dc"],
     )
@@ -212,7 +214,16 @@ class Health(BaseModel):
 
 
 class SchemaInfo(SchemaIdentity):
-    is_default: bool
+    title: str = Field(
+        description="Name of the schema family, the same for each release.",
+        examples=["DataCite"],
+    )
+    is_default: bool = Field(
+        description=(
+            "The release of its family that clients preselect, as the web interface "
+            "does. Requests always name a schema id; the API doesn't use it."
+        )
+    )
     formats: list[str]
 
 
@@ -223,12 +234,22 @@ class SchemasResponse(BaseModel):
 class CrosswalkInfo(BaseModel):
     id: str
     version: str
+    title: str = Field(
+        description="Short name, different for crosswalks between the same schemas.",
+        examples=["Discovery export"],
+    )
     source_schema: str
     target_schema: str
     description: str = Field(
         description="Short guidance for choosing. Empty when not set."
     )
     notes: list[str] = Field(description="Mapping details and limitations.")
+    is_default: bool = Field(
+        description=(
+            "The crosswalk the web interface preselects for these schemas. "
+            "The API doesn't use it: send crosswalk_id."
+        )
+    )
     supported_input_formats: list[str]
     supported_output_formats: list[str]
 
@@ -260,4 +281,7 @@ class Capabilities(BaseModel):
     media_types: dict[str, str]
     schemas: list[SchemaInfo] = Field(
         description="The same list as GET /api/v1/schemas."
+    )
+    crosswalks: list[CrosswalkInfo] = Field(
+        description="The same list as GET /api/v1/crosswalks."
     )

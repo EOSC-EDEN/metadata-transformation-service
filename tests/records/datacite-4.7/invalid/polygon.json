@@ -1,0 +1,17 @@
+{
+  "doi": "10.1234/mts-agreement",
+  "creators": [{ "name": "Example" }],
+  "titles": [{ "title": "A polygon of three points" }],
+  "publisher": { "name": "Example Publisher" },
+  "publicationYear": "2026",
+  "types": { "resourceTypeGeneral": "Dataset" },
+  "geoLocations": [
+    {
+      "geoLocationPolygon": [
+        { "polygonPoint": { "pointLongitude": 4.9, "pointLatitude": 52.3 } },
+        { "polygonPoint": { "pointLongitude": 5.1, "pointLatitude": 52.3 } },
+        { "polygonPoint": { "pointLongitude": 5.0, "pointLatitude": 52.4 } }
+      ]
+    }
+  ]
+}

@@ -28,13 +28,7 @@ def schemas(service: ServiceDep) -> dict:
     "/crosswalks", summary="Available crosswalks", response_model=CrosswalksResponse
 )
 def crosswalks(service: ServiceDep) -> dict:
-    items = []
-    for crosswalk in service.catalog.crosswalks:
-        item = asdict(crosswalk)
-        del item["path"]
-        item.update(service.catalog.supported_formats(crosswalk))
-        items.append(item)
-    return {"crosswalks": items}
+    return {"crosswalks": service.catalog.crosswalk_list()}
 
 
 @router.get(
@@ -54,7 +48,7 @@ def converters(service: ServiceDep) -> dict:
 
 @router.get(
     "/capabilities",
-    summary="Limits, input methods, schemas and formats",
+    summary="Limits, input methods, schemas, crosswalks and formats",
     response_model=Capabilities,
 )
 def capabilities(service: ServiceDep) -> dict:

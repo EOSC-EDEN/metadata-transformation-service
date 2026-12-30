@@ -1,0 +1,8 @@
+{
+  "doi": "10.1234/mts-agreement",
+  "creators": [{ "name": "ExampleFamilyName, ExampleGivenName" }],
+  "titles": [{ "title": "Example record" }],
+  "publisher": { "name": "Example Publisher" },
+  "publicationYear": "2026",
+  "types": { "resourceTypeGeneral": "Dataset" }
+}

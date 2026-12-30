@@ -1,5 +1,10 @@
-{# What this instance accepts, from the same data as GET /api/v1/capabilities. #}
+{# What this instance offers, from the same data as GET /api/v1/capabilities. #}
 {% set methods = {"upload": "file upload", "text": "pasted text"} %}
+{% macro release(schema) -%}
+  <span class="version">{{ schema.version }}</span>
+  {%- if schema.show_default %} <span class="default-release">(default)</span>{% endif %}
+  {% for fmt in schema.formats %}<code>{{ fmt | upper }}</code>{% endfor %}
+{%- endmacro %}
 <details class="card service-info">
   <summary><span class="info-icon" aria-hidden="true">i</span> Service info</summary>
   <div class="card-body">
@@ -8,18 +13,45 @@
       <span><b>Max request size</b> {{ capabilities.max_request_bytes | filesizeformat }}</span>
       <span><b>Input</b> {% for m in capabilities.input_methods %}{{ methods[m] }}{{ ", " if not loop.last }}{% endfor %}</span>
     </p>
-    <h3>Schemas</h3>
-    <ul class="schemas">
-      {% for schema in capabilities.schemas %}
-      <li>
-        <span class="schema-id">{{ schema.id }}</span>
-        <span class="schema-formats">
-          {% for fmt in schema.formats %}<code>{{ fmt | upper }}</code>{% endfor %}
-          {% if schema.is_default %}<span class="tag-default">default</span>{% endif %}
-        </span>
-      </li>
-      {% endfor %}
-    </ul>
-    <p class="hint">The same information as <a href="/api/v1/capabilities">/api/v1/capabilities</a>.</p>
+    <h3>What can be transformed into what</h3>
+    <div class="table-scroll">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th class="corner" rowspan="2">from ↓ &nbsp; to →</th>
+            {% for family in matrix.families %}
+            <th class="family" colspan="{{ family.releases | length }}" scope="colgroup">{{ family.title }}</th>
+            {% endfor %}
+          </tr>
+          <tr>
+            {% for schema in matrix.schemas %}<th scope="col">{{ release(schema) }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in matrix.rows %}
+          <tr{% if row.first %} class="family-start"{% endif %}>
+            <th scope="row">{{ row.schema.title }} {{ release(row.schema) }}</th>
+            {% for cell in row.cells %}
+            {% if cell.same %}
+            <td class="same">same schema<br>{{ cell.same }}</td>
+            {% elif cell.crosswalks %}
+            <td>
+              {% for c in cell.crosswalks %}
+              <span class="crosswalk"><b>{{ c.title }}</b> {{ c.version }}
+                {%- if cell.choice and c.is_default %} <span class="tag-default">default</span>{% endif %}</span>
+              {% endfor %}
+            </td>
+            {% else %}
+            <td class="none">—</td>
+            {% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Rows: the schema of your record. Columns: the schema you want. Grey: the same
+      schema, so no crosswalk, only a converter or validation. —: no crosswalk. The same
+      information as <a href="/api/v1/capabilities">/api/v1/capabilities</a>.</p>
   </div>
 </details>

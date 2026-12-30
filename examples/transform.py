@@ -8,16 +8,31 @@ from mts.core.models import TransformationRequest
 from mts.core.transformation import TransformationService
 
 service = TransformationService(Config())
-for source, target, filename, output_format, output_name in [
-    ("datacite-4.1", "oai-dc", "datacite.xml", "xml", "dublincore.xml"),
-    ("oai-dc", "datacite-4.1", "dublincore.xml", "xml", "datacite.xml"),
-    ("datacite-4.1", "datacite-4.1", "datacite.xml", "json", "datacite.json"),
+for source, target, crosswalk_id, filename, output_format, output_name in [
+    (
+        "datacite-4.1",
+        "oai-dc",
+        "datacite-to-dc",
+        "datacite.xml",
+        "xml",
+        "dublincore.xml",
+    ),
+    (
+        "oai-dc",
+        "datacite-4.1",
+        "dc-to-datacite",
+        "dublincore.xml",
+        "xml",
+        "datacite.xml",
+    ),
+    ("datacite-4.1", "datacite-4.1", None, "datacite.xml", "json", "datacite.json"),
 ]:
     result = service.transform(
         TransformationRequest(
             metadata=Path("examples/inputs", filename).read_text(),
             source_schema=source,
             target_schema=target,
+            crosswalk_id=crosswalk_id,
             output_format=output_format,
         )
     )
@@ -33,6 +48,7 @@ for case in json.loads(Path("examples/combinations.json").read_text()):
             metadata=Path("examples/inputs", case["input"]).read_text(),
             source_schema=case["source"],
             target_schema=case["target"],
+            crosswalk_id=case["crosswalk_id"],
             input_format=case["input_format"],
             output_format=case["output_format"],
         )

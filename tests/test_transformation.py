@@ -4,7 +4,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from conftest import ROOT
+from conftest import CROSSWALK_IDS, ROOT
 from lxml import etree
 
 from mts.core.exceptions import TransformationError
@@ -34,6 +34,7 @@ def test_examples(service, source, target, filename, fmt, expected):
             source,
             target,
             output_format=fmt,
+            crosswalk_id=CROSSWALK_IDS.get((source, target)),
         )
     )
     wanted = (ROOT / "examples/outputs" / expected).read_text()
@@ -65,7 +66,11 @@ def test_examples(service, source, target, filename, fmt, expected):
 )
 def test_invalid_source(service, content):
     with pytest.raises(TransformationError) as exc:
-        service.transform(TransformationRequest(content, "datacite-4.1", "oai-dc"))
+        service.transform(
+            TransformationRequest(
+                content, "datacite-4.1", "oai-dc", crosswalk_id="datacite-to-dc"
+            )
+        )
     assert exc.value.stage == "source_validation"
 
 
@@ -78,19 +83,22 @@ def test_invalid_source(service, content):
     ],
 )
 def test_selection_errors(service, metadata, changes, code):
-    req = replace(TransformationRequest(metadata, "datacite-4.1", "oai-dc"), **changes)
+    req = replace(
+        TransformationRequest(
+            metadata, "datacite-4.1", "oai-dc", crosswalk_id="datacite-to-dc"
+        ),
+        **changes,
+    )
     with pytest.raises(TransformationError) as exc:
         service.transform(req)
     assert exc.value.code == code
 
 
-def test_ambiguous_selection(service, metadata):
-    service.catalog.crosswalks.append(
-        replace(service.catalog.crosswalks[0], id="alternative")
-    )
+def test_no_crosswalk_is_picked_without_crosswalk_id(service, metadata):
     req = TransformationRequest(metadata, "datacite-4.1", "oai-dc")
-    with pytest.raises(TransformationError, match="Specify"):
+    with pytest.raises(TransformationError, match="crosswalk_id is required") as exc:
         service.transform(req)
+    assert exc.value.code == "invalid_request"
     assert service.transform(replace(req, crosswalk_id="datacite-to-dc"))
 
 
@@ -98,7 +106,11 @@ def test_missing_target_information(service):
     dc = (ROOT / "examples/inputs/dublincore.xml").read_text()
     dc = dc.replace("<dc:creator>Wijngaarden, Marcella</dc:creator>", "")
     with pytest.raises(TransformationError) as exc:
-        service.transform(TransformationRequest(dc, "oai-dc", "datacite-4.1"))
+        service.transform(
+            TransformationRequest(
+                dc, "oai-dc", "datacite-4.1", crosswalk_id="dc-to-datacite"
+            )
+        )
     assert exc.value.stage == "target_validation"
     assert exc.value.steps[-1]["status"] == "failed"
 
@@ -106,7 +118,11 @@ def test_missing_target_information(service):
 def test_size_limit(config, metadata):
     service = TransformationService(replace(config, max_metadata_bytes=10))
     with pytest.raises(TransformationError) as exc:
-        service.transform(TransformationRequest(metadata, "datacite-4.1", "oai-dc"))
+        service.transform(
+            TransformationRequest(
+                metadata, "datacite-4.1", "oai-dc", crosswalk_id="datacite-to-dc"
+            )
+        )
     assert exc.value.code == "metadata_too_large"
 
 

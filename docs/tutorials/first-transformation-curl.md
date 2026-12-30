@@ -32,6 +32,7 @@ curl -s http://localhost:5000/api/v1/schemas | python3 -m json.tool
             "id": "datacite-4.1",
             "family": "datacite",
             "version": "4.1",
+            "title": "DataCite",
             "is_default": false,
             "formats": ["xml", "json"]
         },
@@ -39,6 +40,7 @@ curl -s http://localhost:5000/api/v1/schemas | python3 -m json.tool
             "id": "oai-dc",
             "family": "oai-dc",
             "version": "2.0",
+            "title": "Simple Dublin Core",
             "is_default": true,
             "formats": ["xml", "json"]
         },
@@ -47,17 +49,19 @@ curl -s http://localhost:5000/api/v1/schemas | python3 -m json.tool
 }
 ```
 
-Each schema has an `id`, which requests use, and the serialization formats MTS can read and write for
-it. `/api/v1/crosswalks` lists the transformations between schemas.
+Each schema has an `id`, which requests use, a `title` for people, and the serialization formats MTS
+can read and write for it. `/api/v1/crosswalks` lists the transformations between schemas; from
+DataCite 4.1 to Dublin Core that is `datacite-to-dc`.
 
 ## 3. Transform a record
 
-Upload the example DataCite record and ask for Dublin Core:
+Upload the example DataCite record and ask for Dublin Core, with the crosswalk to use:
 
 ```bash
 curl -s http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F file=@examples/inputs/datacite.xml \
   | python3 -m json.tool
 ```
@@ -94,8 +98,8 @@ was carried over. `warnings` says where to look:
 ]
 ```
 
-`steps` shows what MTS did, in order: it validated the record against DataCite 4.1, chose the
-crosswalk, ran it and validated the result against Dublin Core.
+`steps` shows what MTS did, in order: it validated the record against DataCite 4.1, selected the
+crosswalk you named, ran it and validated the result against Dublin Core.
 
 ```json
 "steps": [

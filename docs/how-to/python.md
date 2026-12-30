@@ -17,6 +17,7 @@ result = service.transform(
         metadata=Path("examples/inputs/datacite.xml").read_text(),
         source_schema="datacite-4.1",
         target_schema="oai-dc",
+        crosswalk_id="datacite-to-dc",
     )
 )
 print(result.metadata)
@@ -24,8 +25,8 @@ print(result.report)
 ```
 
 `result.report` has the same content as `report` in the [REST API response](../reference/rest-api.md#responses).
-`TransformationRequest` also takes `input_format`, `output_format` and `crosswalk_id`, as the API
-does. A failed transformation raises `mts.core.exceptions.TransformationError`, with a `code`, a
+`TransformationRequest` also takes `input_format` and `output_format`, as the API does. As in the
+API, `crosswalk_id` is required when the source and target schema differ. A failed transformation raises `mts.core.exceptions.TransformationError`, with a `code`, a
 `stage` and the `steps` that ran.
 
 Create the service once and reuse it: it loads and checks the catalog when it is created.

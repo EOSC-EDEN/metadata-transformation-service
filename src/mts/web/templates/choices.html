@@ -5,19 +5,27 @@
   <div class="grid">
     <label>Source schema
       <select name="source_schema" id="source_schema" required>
-        {% for id in schemas %}
-        <option value="{{ id }}" {% if chosen.source_schema == id %}selected{% endif %}>{{ id }}</option>
+        {% for group in schema_groups %}
+        <optgroup label="{{ group.title }}">
+          {% for s in group.releases %}
+          <option value="{{ s.id }}" {% if chosen.source_schema == s.id %}selected{% endif %}>{{ s.title }} {{ s.version }}</option>
+          {% endfor %}
+        </optgroup>
         {% endfor %}
       </select>
     </label>
     <label>Target schema
       <select name="target_schema" id="target_schema" required>
-        {% for id in schemas %}
-        {% if id in target_schemas %}
-        <option value="{{ id }}" {% if chosen.target_schema == id %}selected{% endif %}>{{ id }}</option>
-        {% else %}
-        <option value="{{ id }}" disabled>{{ id }} (no crosswalk)</option>
-        {% endif %}
+        {% for group in schema_groups %}
+        <optgroup label="{{ group.title }}">
+          {% for s in group.releases %}
+          {% if s.id in target_schemas %}
+          <option value="{{ s.id }}" {% if chosen.target_schema == s.id %}selected{% endif %}>{{ s.title }} {{ s.version }}</option>
+          {% else %}
+          <option value="{{ s.id }}" disabled>{{ s.title }} {{ s.version }} (no crosswalk)</option>
+          {% endif %}
+          {% endfor %}
+        </optgroup>
         {% endfor %}
       </select>
     </label>
@@ -44,11 +52,14 @@
       </select>
     </label>
   </div>
-  {% if crosswalks | length > 1 %}
+  {% if crosswalks | length == 1 %}
+  <input type="hidden" name="crosswalk_id" value="{{ crosswalk.id }}">
+  <p class="crosswalk-name">Crosswalk: <b>{{ crosswalk.title }}</b> {{ crosswalk.version }}</p>
+  {% elif crosswalks | length > 1 %}
   <label>Crosswalk
     <select name="crosswalk_id" id="crosswalk_id">
       {% for c in crosswalks %}
-      <option value="{{ c.id }}" {% if chosen.crosswalk_id == c.id %}selected{% endif %}>{{ c.id }} {{ c.version }}</option>
+      <option value="{{ c.id }}" {% if chosen.crosswalk_id == c.id %}selected{% endif %}>{{ c.title }} {{ c.version }}</option>
       {% endfor %}
     </select>
   </label>

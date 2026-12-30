@@ -11,6 +11,7 @@ def test_clean_crosswalk_definition(client):
     items = client.get("/api/v1/crosswalks").json()["crosswalks"]
     assert {c["id"] for c in items} == {
         "datacite-to-dc",
+        "datacite-to-dc-demo",
         "dc-to-datacite",
         "datacite-4.7-to-dc",
         "dc-to-datacite-4.7",
@@ -19,14 +20,8 @@ def test_clean_crosswalk_definition(client):
         assert c["description"].strip()
         assert "input_format" not in c and "output_format" not in c
         assert "warnings" not in c and c["notes"]
-        expected_inputs = (
-            ["xml"] if c["source_schema"] == "datacite-4.7" else ["json", "xml"]
-        )
-        assert c["supported_input_formats"] == expected_inputs
-        expected_outputs = (
-            ["xml"] if c["target_schema"] == "datacite-4.7" else ["json", "xml"]
-        )
-        assert c["supported_output_formats"] == expected_outputs
+        assert c["supported_input_formats"] == ["json", "xml"]
+        assert c["supported_output_formats"] == ["json", "xml"]
 
 
 def test_asymmetric_support(service):
@@ -55,6 +50,7 @@ def test_notes_do_not_make_warnings(service):
             (ROOT / "examples/inputs/dublincore.xml").read_text(),
             "oai-dc",
             "datacite-4.1",
+            crosswalk_id="dc-to-datacite",
         )
     )
     assert result.report["status"] == "success"
@@ -64,7 +60,13 @@ def test_notes_do_not_make_warnings(service):
 
 def test_runtime_warning_still_reported(service, metadata):
     result = service.transform(
-        TransformationRequest(metadata, "datacite-4.1", "oai-dc", output_format="json")
+        TransformationRequest(
+            metadata,
+            "datacite-4.1",
+            "oai-dc",
+            crosswalk_id="datacite-to-dc",
+            output_format="json",
+        )
     )
     assert result.report["status"] == "success_with_warnings"
     assert any("Language annotations" in w for w in result.report["warnings"])
@@ -124,7 +126,7 @@ def test_offered_formats_are_exactly_the_ones_that_work(service):
     for source in catalog.schemas:
         for target in catalog.target_schemas(source):
             crosswalks = catalog.crosswalks_between(source, target)
-            ids = [c.id for c in crosswalks] if len(crosswalks) > 1 else [None]
+            ids = [c.id for c in crosswalks] or [None]  # None: same schema
             for crosswalk_id in ids:
                 inputs = catalog.input_formats(source, target, crosswalk_id)
                 for input_format in formats:
@@ -151,8 +153,7 @@ def test_offered_formats_are_exactly_the_ones_that_work(service):
 
 def test_a_format_without_converter_is_not_offered(service):
     # Without its converters oai-dc can only take part as XML, in and out, even
-    # though the schema also has a JSON form. Independent of which schemas ship
-    # with JSON converters (today datacite-4.7 has none).
+    # though the schema also has a JSON form.
     catalog = service.catalog
     catalog.converters = [c for c in catalog.converters if c.schema != "oai-dc"]
     assert catalog.input_formats("oai-dc", "datacite-4.1") == ["xml"]

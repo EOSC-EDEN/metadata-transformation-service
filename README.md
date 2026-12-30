@@ -24,6 +24,7 @@ An MkDocs documentation site is available; its Markdown sources are in [docs/](d
 * [License](LICENSE)
 
 A [terminal recording](https://asciinema.org/a/U8jpOHfFFKAGphsN) shows the current API capabilities including metadata transformations.
+(Recording to be updated: it was made before `crosswalk_id` was required, so its transformations leave it out.)
 
 ## Run with Docker Compose
 
@@ -79,8 +80,8 @@ ruff format --check .
 python -m build
 ```
 
-Tests cover actual example outputs, source/target validation, unsupported and
-ambiguous requests, repeated values, language inference, size limits, and both
+Tests cover actual example outputs, source/target validation, unsupported
+requests and requests without a crosswalk, repeated values, language inference, size limits, and both
 API submission methods. [docs/explanation/architecture.md](docs/explanation/architecture.md)
 explains the extension points.
 `docs/specification.md` contains the supplied requirements.
@@ -96,11 +97,12 @@ in a window and replaying them in Playwright's trace viewer.
 curl http://127.0.0.1:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F file=@examples/inputs/datacite.xml
 ```
 
-For the reverse example, use source `oai-dc`, target `datacite-4.1`, and
-`examples/inputs/dublincore.xml`. For XML → JSON, use source and target
+For the reverse example, use source `oai-dc`, target `datacite-4.1`, crosswalk
+`dc-to-datacite`, and `examples/inputs/dublincore.xml`. For XML → JSON, use source and target
 `datacite-4.1`, `output_format=json`, and `examples/inputs/datacite.xml`.
 
 Text submission uses `POST /api/v1/transform` with an `application/json` body:
@@ -110,14 +112,15 @@ Text submission uses `POST /api/v1/transform` with an `application/json` body:
   "metadata": "<resource xmlns=\"http://datacite.org/schema/kernel-4\">...</resource>",
   "source_schema": "datacite-4.1",
   "target_schema": "oai-dc",
+  "crosswalk_id": "datacite-to-dc",
   "input_format": "xml",
   "output_format": "xml"
 }
 ```
 
 The abbreviated metadata above is illustrative. Use the complete bundled input
-for an executable request. `crosswalk_id` is optional; ambiguous matches fail
-rather than picking an arbitrary version. Responses contain `metadata` as a
+for an executable request. `crosswalk_id` is required when the source and target
+schema differ: MTS never picks a crosswalk by itself. Responses contain `metadata` as a
 serialized string, its `media_type`, and a structured `report`. JSON metadata
 is also returned as a string, keeping one response shape for both output types.
 A failed target validation returns an error and report, without output metadata.
@@ -142,6 +145,7 @@ result = service.transform(
         metadata=Path("examples/inputs/datacite.xml").read_text(),
         source_schema="datacite-4.1",
         target_schema="oai-dc",
+        crosswalk_id="datacite-to-dc",
     )
 )
 print(result.metadata)
@@ -170,6 +174,8 @@ installing the wheel elsewhere. All schemas are loaded locally, without runtime 
 * OAI-DC XML → DataCite 4.1 XML.
 * DataCite 4.1 XML → a **minimal, Invenio-shaped JSON profile**.
 * DataCite ↔ Dublin Core with XML → JSON, JSON → XML, and JSON → JSON.
+* DataCite 4.7 XML ↔ **DataCite's own JSON** (the DataCite REST API attributes, as InvenioRDM exports
+  them), covering the whole kernel. See [the catalog reference](docs/reference/catalog.md#datacite-47-json).
 
 See [docs/how-to/datacite-dublin-core.md](docs/how-to/datacite-dublin-core.md) for commands and `examples/combinations.json` for all
 additional examples. Run `python examples/transform.py` to generate all outputs.
@@ -183,10 +189,10 @@ nested objects, numbers, nulls and empty arrays are rejected.
 Per-value XML language annotations are omitted with a transformation warning.
 The `language` element describes the resource language and is not inferred from
 those annotations. This representation is not JSON-LD or a mandated DCMI JSON
-encoding. DataCite JSON keeps its separate, documented minimal representation.
+encoding. DataCite 4.1 JSON keeps its separate, documented minimal representation.
 
-The XML schema is pinned to 4.1 to match the user's reference example, not to
-claim that 4.1 is the newest DataCite version. The JSON profile follows the
+The DataCite 4.1 XML schema is there to match the user's reference example, not to
+claim that 4.1 is the newest DataCite version. Its JSON profile follows the
 identifier, creators, titles, publisher, publicationYear and resourceType
 shapes in the linked Invenio example. It is **not the full Invenio or official
 DataCite JSON schema**, and does not accept their full examples. The converter
@@ -222,7 +228,7 @@ Crosswalks follow an XML → XML execution convention. Their catalog entries con
 no format fields, and their names contain no serialization formats. Selection
 uses the schema pair and optional ID, not the API request's formats.
 
-Four separate converters handle XML ↔ JSON within each schema. They are listed
+Six separate converters handle XML ↔ JSON within each schema. They are listed
 under `converters` in the catalog and live in `resources/converters/`. A request
 may use one input converter, the schema crosswalk, and one output converter.
 All four XML/JSON combinations use the same crosswalk ID per schema direction.

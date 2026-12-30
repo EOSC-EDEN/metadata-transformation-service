@@ -23,7 +23,7 @@ The following parameters are supported:
 | `target_schema` | Yes | Identifier of the target metadata schema (e.g. `oai-dc`). |
 | `input_format` | No | Input serialization format (e.g. `xml` or `json`). Defaults to `xml`. |
 | `output_format` | No | Output serialization format (e.g. `xml` or `json`). Defaults to `xml`. |
-| `crosswalk_id` | No | Identifier of a specific crosswalk to use. When omitted, the service selects a suitable crosswalk if an unambiguous match is available. |
+| `crosswalk_id` | When the schemas differ | Identifier of the crosswalk to run (see `GET /api/v1/crosswalks`). Required when `source_schema` and `target_schema` differ, even if only one crosswalk connects them: MTS never picks one by itself. Leave it out when they are the same. |
 
 For example, to transform DataCite XML metadata to Dublin Core JSON:
 
@@ -31,12 +31,15 @@ For example, to transform DataCite XML metadata to Dublin Core JSON:
 curl http://localhost:5000/api/v1/transform/upload \
   -F source_schema=datacite-4.1 \
   -F target_schema=oai-dc \
+  -F crosswalk_id=datacite-to-dc \
   -F input_format=xml \
   -F output_format=json \
   -F file=@examples/inputs/datacite.xml
 ```
 
-The service also supports serialization conversion without changing the metadata schema by specifying the same source and target schema.
+The service also supports serialization conversion without changing the metadata schema by specifying the same source and target schema; no `crosswalk_id` is needed then.
+
+Without `crosswalk_id` for different schemas the request fails with `400` and the code `invalid_request`. Naming the crosswalk keeps a client's results stable: when an instance adds a second crosswalk between the same schemas, a client that names its crosswalk keeps getting the same one.
 
 See [Transform between DataCite and Dublin Core](../how-to/datacite-dublin-core.md) for more examples.
 
@@ -48,7 +51,7 @@ See [Transform between DataCite and Dublin Core](../how-to/datacite-dublin-core.
 | `GET /api/v1/schemas` | List available metadata schemas and their supported formats. |
 | `GET /api/v1/crosswalks` | List available metadata crosswalks, including their source and target schemas, versions, supported formats, and notes. |
 | `GET /api/v1/converters` | List available serialization converters and their supported schemas and formats. |
-| `GET /api/v1/capabilities` | Retrieve service capabilities, including supported input/output formats and configured limits. |
+| `GET /api/v1/capabilities` | Retrieve service capabilities: configured limits, input methods, input/output formats, and the same schemas and crosswalks as `/api/v1/schemas` and `/api/v1/crosswalks`. The web interface shows them as *Service info*. |
 
 ## Responses
 
@@ -64,6 +67,7 @@ The response includes:
 | `report.crosswalk` | Information about the applied crosswalk, or `null` if no crosswalk was needed. |
 | `report.steps` | Information about the transformation steps performed. |
 | `report.warnings` | Warnings generated during the transformation. |
+| `report.field_summary` | Number of source fields per outcome in `report.field_mappings` (`mapped`, `normalized`, `flattened`, `omitted`). `unsupported` is always `null`: MTS doesn't detect those fields yet. |
 | `report.schema_transformation` | Whether a schema transformation was performed. |
 | `report.serialization_transformation` | Whether serialization conversion was performed. |
 | `report.conversions` | Information about serialization conversions performed. |
@@ -87,12 +91,12 @@ also inspect `report.warnings` for serialization losses such as per-value langua
 tags. For operations without field reporting the list is empty. Save the whole
 API response to retain both metadata and its report.
 
-Crosswalk listings include a short `description` for selection and `notes` for mapping details and limitations. Instance owners can set the description in `resources/catalog.json`. Older entries return an empty description.
+Crosswalk listings include a short `title`, a `description` for selection and `notes` for mapping details and limitations. Instance owners set them in `resources/catalog.json`; older entries return an empty description. `is_default` marks the crosswalk the web interface preselects when several connect the same schemas; the API doesn't use it.
 
 ### Choosing a schema release
 
 Group the entries from `GET /api/v1/schemas` by `family` and display their
-`version` values. Preselect the compatible release with `is_default: true` when
+`title` and `version` values (for example "DataCite 4.7"). Preselect the compatible release with `is_default: true` when
 available. Filter destinations by the selected format and registered crosswalks.
 Submit the selected release IDs in `source_schema` and `target_schema`.
 The report records both releases (ID, family and version). Adding a release to

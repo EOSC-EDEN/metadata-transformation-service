@@ -152,6 +152,8 @@ def no_dc_converters(live_app):
 def test_formats_follow_the_chosen_schemas(page, no_dc_converters):
     open_at(page, DESKTOP)
     inputs = page.locator("select[name=input_format] option:not([disabled])")
+    choose(page, "#source_schema", "datacite-4.1")
+    choose(page, "#target_schema", "datacite-4.1")
     expect(inputs).to_have_text(["JSON", "XML"])  # datacite-4.1 → datacite-4.1
     # With the keyboard, as a user would: End selects the last source, oai-dc.
     page.focus("#source_schema")
@@ -170,7 +172,13 @@ def two_crosswalks(live_app):
     """A second datacite-4.7 → oai-dc crosswalk, as an instance owner could add."""
     service = live_app.state.service
     (first,) = service.catalog.crosswalks_between("datacite-4.7", "oai-dc")
-    second = replace(first, id="datacite-4.7-to-dc-short", description="Short one.")
+    second = replace(
+        first,
+        id="datacite-4.7-to-dc-short",
+        title="Short",
+        description="Short one.",
+        is_default=False,
+    )
     service.catalog.crosswalks.append(second)
     # The service maps each operation to its engine at startup; do it for this one.
     service.operation_engines[second.id] = service.operation_engines[first.id]
@@ -188,7 +196,7 @@ def test_a_second_crosswalk_gives_a_choice(page, two_crosswalks):
     # The choice appears, with the first crosswalk and its description.
     crosswalk = page.locator("#crosswalk_id")
     expect(crosswalk.locator("option")).to_have_text(
-        [f"{first.id} {first.version}", f"{second.id} {second.version}"]
+        [f"{first.title} {first.version}", f"{second.title} {second.version}"]
     )
     description = page.locator(".crosswalk-description")
     expect(description).to_have_text(first.description)
@@ -216,3 +224,13 @@ def test_report_details_link_opens_the_report(page):
     # Not hidden behind the sticky header (scroll-margin-top).
     header = page.locator("header").bounding_box()
     assert heading.bounding_box()["y"] >= header["y"] + header["height"]
+
+
+def test_service_info_matrix_scrolls_inside_its_card_on_phones(page):
+    open_at(page, PHONE)
+    page.click("details.service-info summary")
+    box = page.locator("details.service-info .table-scroll")
+    expect(box.locator("table.matrix")).to_be_visible()
+    # Wider than the phone, so it scrolls in its own box and the page doesn't.
+    assert box.evaluate("e => e.scrollWidth > e.clientWidth")
+    assert no_sideways_scroll(page)

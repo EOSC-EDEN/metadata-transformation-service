@@ -29,19 +29,35 @@ class XsltEngine:
                     stylesheet_file=str(operation.path)
                 )
                 executable.set_save_xsl_message(True)
-                if operation.input_format == "json":
-                    # The stylesheet parses JSON and chooses its representation.
-                    executable.set_parameter(
-                        "json-text", processor.make_string_value(metadata)
-                    )
-                    result = executable.call_template_returning_string("main")
-                else:
-                    # Saxon receives safely parsed XML without a DTD.
-                    from lxml import etree
+                try:
+                    if operation.input_format == "json":
+                        # The stylesheet parses JSON and chooses its representation.
+                        executable.set_parameter(
+                            "json-text", processor.make_string_value(metadata)
+                        )
+                        result = executable.call_template_returning_string("main")
+                    else:
+                        # Saxon receives safely parsed XML without a DTD.
+                        from lxml import etree
 
-                    safe_xml = etree.tostring(parse_xml(metadata), encoding="unicode")
-                    document = processor.parse_xml(xml_text=safe_xml)
-                    result = executable.transform_to_string(xdm_node=document)
+                        safe_xml = etree.tostring(
+                            parse_xml(metadata), encoding="unicode"
+                        )
+                        document = processor.parse_xml(xml_text=safe_xml)
+                        result = executable.transform_to_string(xdm_node=document)
+                except PySaxonApiError as exc:
+                    # A stylesheet that stops itself says why in its last message.
+                    messages = executable.get_xsl_messages()
+                    if (
+                        "terminated by xsl:message" in str(exc)
+                        and messages is not None
+                        and messages.size
+                    ):
+                        reason = messages.item_at(messages.size - 1).string_value
+                        raise TransformationError(
+                            "execution_failed", reason, stage="transformation"
+                        ) from exc
+                    raise
                 messages = executable.get_xsl_messages()
                 return result, [
                     messages.item_at(i).string_value

@@ -1,0 +1,7 @@
+{
+  "identifier": "10.1234/mts-agreement",
+  "creator": ["ExampleFamilyName, ExampleGivenName", "ExampleOrganization"],
+  "title": "Example record",
+  "date": "2026",
+  "type": "Dataset"
+}

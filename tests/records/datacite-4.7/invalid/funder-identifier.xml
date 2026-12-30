@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A funder identifier without funderIdentifierType. -->
+<resource xmlns="http://datacite.org/schema/kernel-4">
+  <identifier identifierType="DOI">10.1234/mts-agreement</identifier>
+  <creators><creator><creatorName>Example</creatorName></creator></creators>
+  <titles><title>Example record</title></titles>
+  <publisher>Example Publisher</publisher>
+  <publicationYear>2026</publicationYear>
+  <resourceType resourceTypeGeneral="Dataset"/>
+  <fundingReferences>
+    <fundingReference>
+      <funderName>Example Funder</funderName>
+      <funderIdentifier>https://ror.org/04wxnsj81</funderIdentifier>
+    </fundingReference>
+  </fundingReferences>
+</resource>

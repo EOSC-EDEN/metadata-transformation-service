@@ -14,6 +14,7 @@ Put the schema files under `resources/schemas/` and add an entry to `schemas` in
 ```json
 {
   "id": "my-record-v1",
+  "title": "My Record",
   "version": "1.0",
   "family": "my-record",
   "is_default": true,
@@ -24,8 +25,11 @@ Put the schema files under `resources/schemas/` and add an entry to `schemas` in
 }
 ```
 
-`family` groups the releases of one standard, such as DataCite 4.1 and 4.7. Set `is_default: true`
-on exactly one release per family: clients preselect it. Adding a release does not move the default.
+`family` groups the releases of one standard, such as DataCite 4.1 and 4.7. `title` names the family,
+for example "DataCite": every release of a family has the same title, and different families have
+different titles. The web interface shows "title version", such as "DataCite 4.7"; requests use the
+`id`. Set `is_default: true` on exactly one release per family: clients preselect it. Adding a release
+does not move the default.
 
 ## 2. Add the crosswalk
 
@@ -34,6 +38,7 @@ Add an XSLT stylesheet under `resources/crosswalks/` and an entry to `crosswalks
 ```json
 {
   "id": "my-record-to-dc",
+  "title": "Discovery export",
   "version": "1.0.0",
   "source_schema": "my-record-v1",
   "target_schema": "oai-dc",
@@ -50,10 +55,20 @@ The ID must be unique. There are no format fields and no engine field:
 - Discovery computes the formats a crosswalk supports from the converters of its source and target
   schemas, so one entry serves XML and JSON clients.
 
-`description` is a short text for choosing a crosswalk. `notes` describe mapping coverage and
+`title` is a short name for people, such as "Discovery export"; crosswalks between the same two schemas
+need different titles. Clients send the `id` as `crosswalk_id`, so don't change it once the crosswalk is
+in use. `description` is a short text for choosing a crosswalk. `notes` describe mapping coverage and
 limitations: they are returned by discovery and in `report.crosswalk.notes`, but are not warnings. Use
 `xsl:message` for problems with a particular record; those end up in `report.warnings` and give the
 status `success_with_warnings`.
+
+### A second crosswalk between the same schemas
+
+The only crosswalk between two schemas is their default, without `is_default` in the catalog. When you
+add a second one, set `"is_default": true` on exactly one of them; MTS doesn't start until you do. The
+default is what the web interface preselects. The API never picks a crosswalk by itself: a client
+always sends `crosswalk_id` when the source and target schema differ, so adding a crosswalk changes
+nothing for existing clients.
 
 ## 3. Restart and check
 

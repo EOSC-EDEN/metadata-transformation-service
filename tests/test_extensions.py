@@ -20,6 +20,7 @@ def catalog(root, fmt, schema, mapping):
                 "schemas": [
                     {
                         "id": "custom",
+                        "title": "Custom",
                         "version": "1",
                         "formats": {fmt: "schema.txt", fmt + "-upper": "schema.txt"},
                     }

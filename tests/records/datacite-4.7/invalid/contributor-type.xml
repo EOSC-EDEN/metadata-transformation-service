@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A contributor without contributorType. -->
+<resource xmlns="http://datacite.org/schema/kernel-4">
+  <identifier identifierType="DOI">10.1234/mts-agreement</identifier>
+  <creators><creator><creatorName>Example</creatorName></creator></creators>
+  <titles><title>Example record</title></titles>
+  <publisher>Example Publisher</publisher>
+  <publicationYear>2026</publicationYear>
+  <resourceType resourceTypeGeneral="Dataset"/>
+  <contributors><contributor><contributorName>Example</contributorName></contributor></contributors>
+</resource>
